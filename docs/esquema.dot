@@ -1,0 +1,96 @@
+digraph Esquema {
+    // Disposición horizontal (izquierda a derecha)
+    rankdir=LR;
+    compound=true;
+    nodesep=0.5;
+    ranksep=0.7;
+
+    // Primera parte: generación inicial de bb_trans.json
+    node [
+        shape=note,
+        style="filled",
+        fillcolor="#fff8e6",
+        color="#d49b27",
+        fontname="Arial",
+        fontsize=12,
+        margin="0.2,0.15"
+    ];
+    input       [label=<<b>bb.json</b><br/><font point-size="10" color="#555555">RVV 1.0</font>>];
+    translated1 [label=<<b>bb_trans.json</b><br/><font point-size="10" color="#555555">µInst Abstractas</font>>];
+
+    node [
+        shape=box,
+        style="rounded,filled",
+        fillcolor="#eef4ff",
+        color="#4a76c9",
+        fontname="Arial",
+        fontsize=14,
+        margin="0.35,0.25"
+    ];
+    traductor [label="Traductor"];
+
+    input -> traductor -> translated1;
+
+    // Archivos de entrada/salida del bloque Simulador y configuración
+    node [
+        shape=note,
+        style="filled",
+        fillcolor="#fff8e6",
+        color="#d49b27",
+        fontname="Arial",
+        fontsize=12,
+        margin="0.2,0.15"
+    ];
+    translated2 [label="translated"];
+    output      [label="output"];
+    config      [label=<<b>config.yaml</b><br/><font point-size="10" color="#555555">HW, política de planificación, latencias</font>>];
+
+    // Bloque Simulador: TraceStreamer -> Planificador -> (µInst Concretas) -> TimingSimulator
+    subgraph cluster_simulador {
+        label="Simulador";
+        fontname="Arial";
+        fontsize=13;
+        style="rounded,dashed";
+        color="#666666";
+        bgcolor="#fafafa";
+        margin=20;
+
+        node [
+            shape=box,
+            style="rounded,filled",
+            fillcolor="#eef4ff",
+            color="#4a76c9",
+            fontname="Arial",
+            fontsize=14,
+            margin="0.35,0.25"
+        ];
+        trace_streamer [label="TraceStreamer"];
+        planificador   [label="Planificador"];
+        simulador      [label="TimingSimulator"];
+
+        // Nodo tipo struct (elipse / píldora) entre Planificador y TimingSimulator
+        uinst_concretas [
+            shape=ellipse,
+            style="filled",
+            fillcolor="#eefaf1",
+            color="#3d9970",
+            fontname="Arial",
+            fontsize=12,
+            margin="0.2,0.12",
+            label=<<b>µInst Concretas</b><br/><font point-size="9" color="#444444">struct</font>>
+        ];
+
+        trace_streamer -> planificador -> uinst_concretas -> simulador;
+    }
+
+    // Flujo externo hacia y desde el bloque Simulador
+    translated2 -> trace_streamer;
+    simulador -> output;
+
+    // config.yaml apunta al bloque Simulador completo (posicionado encima de Planificador)
+    trace_streamer -> config [style=invis];
+    config -> planificador [lhead=cluster_simulador, constraint=false];
+
+    // Enlace invisible para mantener ambos bloques alineados en horizontal sin flecha
+    translated1 -> translated2 [style=invis];
+}
