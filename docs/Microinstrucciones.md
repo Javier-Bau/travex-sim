@@ -4,8 +4,8 @@
 # Restricciones impuestas por el hardware:
 
 - Desde VFU\[i\] se puede acceder a datos desde R o VWR.  
-- ¿Se puede usar el shuffler en VWR_TO_VWR?
-- Se puede escribir en memoria desde VWR y en VWR desde memoria, ¿pasando por el shufler?. (Hay que garantizar coherencia en los registros arquitectonicos igualmente con WB)
+- ¿Se puede usar el shuffler en VWR_TO_VWR? Si
+- Se puede escribir en memoria desde VWR y en VWR desde memoria. (Hay que garantizar coherencia en los registros arquitectonicos igualmente con WB)
 - No es obligatorio que la VFU escriba en R3, puede escribir directamente en VWR.
 - Se puede hacer flujo VWR -> Shuffler -> VWR.
 - La VFU_OP ∈ {OP_ADD, OP_SUB, OP_MIN, OP_MAX, OP_CMP, OP_LOGIC(xor...), OP_SHIFT}
@@ -31,6 +31,7 @@
 - VRF_TO_VWR (src_vreg)
 - VWR_TO_VRF (dst_vreg)
 - VFU_EXEC (op, dst, src1, src2, src3)
+- ¿SLIDE?
 - VSETVL Simplemente para saber cual es la posición de posible un cambio de type/vl y asociarlo a la traza dinámica.
 
 **Concretas:**

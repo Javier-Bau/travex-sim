@@ -1,0 +1,3 @@
+[submodule "rave-ext"]
+	path = rave-ext
+	url = git@github.com:rvv-profiler/rave-ext.git
