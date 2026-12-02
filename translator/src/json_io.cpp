@@ -119,9 +119,6 @@ namespace travex::translator {
             bb.has_vector = require_uint(require_key(metrics_obj, "instructions", bb_ctx), "vector", bb_ctx) > 0;
             
             bb.pc_start = std::stoull(require_string(pc_obj, "start", pc_ctx), nullptr, 16);
-            bb.pc_end = std::stoull(require_string(pc_obj, "end", pc_ctx), nullptr, 16);
-
-            bb.exec_count = static_cast<uint64_t>(require_uint(metrics_obj, "execution_count", metrics_ctx));
 
             const auto& insns_json = require_array(node, "instructions", bb_ctx);
             bb.instructions.reserve(insns_json.size());

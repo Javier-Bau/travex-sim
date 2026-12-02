@@ -15,8 +15,6 @@ namespace travex::translator {
     struct BasicBlock {
         uint32_t id = 0;
         uint64_t pc_start = 0;
-        uint64_t pc_end = 0;
-        uint64_t exec_count = 0;
         bool has_vector = false; // To check whether it has vector instructions or not
         std::vector<RaveInstruction> instructions;
     };

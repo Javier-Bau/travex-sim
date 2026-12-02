@@ -23,32 +23,29 @@
 - Se tiene que poder elegir la política de remplazo etc en `config.yaml` y **NO** se encarga de avanzar un reloj global o contabilizar nada. Eso lo delega en TimingSimulator.
 - **TimingSImulator:** Simula la ejecución ciclo a ciclo de las instrucciones, respentando dependencias, conflictos estructurales y acumulando las métricas necesarias para la evaluación.
 
-# MicroInstrucciones propuestas:
+# MicroInstrucciones(temporales):
 
 **Abstractas:**
-- MEM_TO_VRF (dest_vreg, tipo_acceso)
-- VRF_TO_MEM (src_vreg, tipo_acceso)
+- MEM_TO_VWR (dest_vreg, tipo_acceso)
+- VWR_TO_MEM (src_vreg, tipo_acceso)
 - VRF_TO_VWR (src_vreg)
 - VWR_TO_VRF (dst_vreg)
 - VFU_EXEC (op, dst, src1, src2, src3)
-- ¿SLIDE?
-- VSETVL Simplemente para saber cual es la posición de posible un cambio de type/vl y asociarlo a la traza dinámica.
+- SLIDE (modo, vd, vsrc, offset)
+- VSETVL
+- MASK_OP (Operandos sin definir por el momento)
 
 **Concretas:**
-- MEM_TO_VRF (dest_vreg, tipo_acceso)
-- VRF_TO_MEM (src_vreg, tipo_acceso)
 - MEM_TO_VWR (dest_vreg, dest_vwr, tipo_acceso)
 - VWR_TO_MEM (dest_vreg, dest_vwr, tipo_acceso)
 - VRF_TO_VWR (src_vreg, dest_vwr, dist)
 - VWR_TO_VRF (src_vwr, dst_vreg, dist)
 - VWR_TO_REG (src_vwr, dst_reg, offset)
 - REG_TO_VWR (src_reg, dst_vwr)
-
 - VWR_TO_VWR (src_vwr, dst_vwr, dist)
-
-- VFU_EXEC (op, dst, src1, src2, src3)
-
+- VFU_EXEC (op, dst, src1, src2, src3) -> tanto src como dst pueden ser vwr o reg_id. El hecho de tomar vwr\[i-1\] etc viene definido por la OP y el estado dinámico en si.
 - VSETVL
+- MASK_OP
 # Floorplan con microinstrucciones:
 
 ![[Screenshot_20261127_125842_Samsung Notes (1).jpg]]
@@ -56,7 +53,8 @@
 # Ejemplo traducción abstracta pathfinder
 
 * `vle32.v`
-MEM_TO_VRF vx, unit
+MEM_TO_VWR vx, unit
+VWR_TO_VRF vx
 
 * `vmin.vv`
 VRF_TO_VWR vx
@@ -69,12 +67,12 @@ VSETVL
 
 * `vslide1up.vx`
 VRF_TO_VWR vx
-VFU_EXEC OP_SLIDE1UP, vz, vx, SCALAR, NULL (Con SEW = 64b se haría en VRF_TO_VWR tras pasar por scheduler)
+SLIDE SLIDE_UP,  vz, vx, 1
 VWR_TO_VRF vz
 
 * `vslide1down.vx`
 VRF_TO_VWR vx
-VFU_EXEC OP_SLIDE1DOWN, vz, vx, SCALAR, NULL
+SLIDE SLIDE_DOWN,  vz, vx, 1
 VWR_TO_VRF vz
 
 * `vadd.vv`
@@ -84,4 +82,5 @@ VFU_EXEC OP_ADD, vz, vx, vy, NULL
 VWR_TO_VRF     vz
 
 * `vse32.v`
-VRF_TO_MEM vz, unit
+VRF_TO_VWR vz
+VWR_TO_MEM vz, unit

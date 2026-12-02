@@ -24,6 +24,8 @@ namespace travex {
         VRF_TO_VWR,      // VRF -> VWR
         VWR_TO_VRF,      // VWR -> VRF
         VWR_TO_VWR,      // VWR -> VWR
+        VWR_TO_REG,      // VWR -> REG
+        REG_TO_VWR,      // REG -> VWR
         VFU_EXEC,        // Operación VFU
         MASK_OP,         // Operación de la unidad de máscaras
         VSETVL           // VSETVL

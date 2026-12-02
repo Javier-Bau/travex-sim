@@ -1,5 +1,4 @@
 #include "travex/rvv_decoder.hpp"
-#include "travex/uop_mapper.hpp"
 #include "travex/json_io.hpp"
 #include <stdio.h>
 
