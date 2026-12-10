@@ -9,5 +9,8 @@ all:
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) $(SRCS) -o $(TARGET)
 
+debug: CXXFLAGS += -g -O0
+debug: all
+
 clean:
 	rm -rf build

@@ -157,4 +157,9 @@ namespace travex::translator {
         return analysis;
     }
 
+    int dump_translated_bb(const DecodedBasicBlock& bb, const std::string& output_file) {
+        
+        return 0;
+    }
+
 } // namespace travex::translator

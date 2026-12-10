@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include "travex/isa_uops.hpp"
 #include "travex/json_io.hpp"
+#include "travex/bb_types.hpp"
 
 namespace travex::translator {
 
@@ -16,30 +17,6 @@ namespace travex::translator {
         VECTOR_UNIMPLEMENTED = 2
     }; // Para el kind a partir de este momento estas serán las distinciones.
     */
-
-    // Copying scalar blocks in O(1)
-    using ScalarBlock = std::vector<RaveInstruction>;
-    using MixedBlock  = std::vector<std::variant<RaveInstruction, AbstractUop>>;
-    struct DecodedBasicBlock {
-        uint32_t id = 0;
-        uint64_t pc_start = 0;
-        bool has_vector = false; // To check whether it has vector instructions or not
-        std::variant<ScalarBlock, MixedBlock> instructions;
-    };
-
-    enum class InstFamily : uint8_t {
-        INVALID = 0,
-        ARITH,
-        SLIDE,
-        LOAD,
-        STORE
-    };
-
-    struct OpMetadata {
-        InstFamily family;
-        std::variant<AluOp, ShufflerMode, MemAccessType> op;
-        uint32_t param = 0; // EEW para loads/stores, offset para slides, etc.
-    };
 
     static const std::unordered_map<std::string_view, OpMetadata> RVV_OP_TABLE = {
         {"vadd",       {InstFamily::ARITH,  AluOp::OP_ADD,              0}},

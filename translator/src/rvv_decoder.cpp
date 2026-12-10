@@ -1,4 +1,5 @@
 #include "travex/rvv_decoder.hpp"
+#include <stdexcept>
 
 namespace travex::translator {
 
@@ -17,7 +18,81 @@ namespace travex::translator {
                 return {full, {}};
             }
             return {full.substr(0, dot_pos), full.substr(dot_pos + 1)};
-        }
+        };
+
+        /** Faltaría diferentes suffix. Por el momento solo .vv */
+        // [[maybe_unused]] para que no salga warning
+        int map_to_uops(const OpMetadata& meta, [[maybe_unused]] std::string_view suffix, std::vector<AbstractUop> * uops, bool is_masked = false) {
+            // TODO: Implement the mapping logic
+            if (!uops) return -1;
+            uops->clear();
+
+            int8_t vsrc1 = 1, vsrc2 = 2, vdst = 3;
+            switch (meta.family) {
+                case InstFamily::ARITH: {
+                    const auto* val = std::get_if<AluOp>(&meta.op);
+                    if (!val)
+                        return -1; // Invalid operation
+
+                    uops->reserve(4);
+                        
+                    AbstractUop u1{AbstractOp::VRF_TO_VWR, is_masked};
+                    u1.vrf_vwr = {vsrc1};
+                    uops->push_back(u1);
+
+                    AbstractUop u2{AbstractOp::VRF_TO_VWR, is_masked};
+                    u2.vrf_vwr = {vsrc2};
+                    uops->push_back(u2);
+
+                    AbstractUop u3{AbstractOp::VFU_EXEC, is_masked};
+                    u3.vfu = {*val, vdst, vsrc1, vsrc2};
+                    uops->push_back(u3);
+
+                    AbstractUop u4{AbstractOp::VWR_TO_VRF, is_masked};
+                    u4.vrf_vwr = {vdst};
+                    uops->push_back(u4);
+                    break;
+                }
+                case InstFamily::SLIDE: {
+                    // Map slide operations
+                    const auto* mode = std::get_if<ShufflerMode>(&meta.op);
+                    if (!mode)
+                        return -1; // Invalid operation
+
+                    // As dynamicly we could do it with just 2 mvs (VRF_TO_VWR, VWR_TO_VRF) if its 64 bits wide. Through abstract operations we don't know which moves we've got to do.
+                    uops->reserve(1);
+                    AbstractUop u{AbstractOp::SLIDE, is_masked};
+                    u.slide = {*mode, vdst, vsrc1, static_cast<int32_t>(meta.param)};
+                    uops->push_back(u);
+                    break;
+                }
+                case InstFamily::LOAD: {
+                    // Map load operations
+                    const auto* access_type_l = std::get_if<MemAccessType>(&meta.op);
+                    if(!access_type_l)
+                        return -1; // Invalid operation
+
+                    uops->reserve(2); 
+                    uops->push_back({AbstractOp::MEM_TO_VWR, is_masked, vdst, *access_type_l});
+                    uops->push_back({AbstractOp::VWR_TO_VRF, is_masked, vdst});
+                    break;
+                }
+                case InstFamily::STORE: {
+                    // Map store operations
+                    const auto* access_type_s = std::get_if<MemAccessType>(&meta.op);
+                    if(!access_type_s)
+                        return -1; // Invalid operation
+
+                    uops->reserve(2); 
+                    uops->push_back({AbstractOp::VRF_TO_VWR, is_masked, vsrc1});
+                    uops->push_back({AbstractOp::VWR_TO_MEM, is_masked, vsrc1, *access_type_s});
+                    break;
+                }
+                default:
+                    return -1; // Unsupported operation family
+            }
+            return 0;
+        };
     }
 
     DecodedBasicBlock decode_basic_block(BasicBlock& bb){
@@ -61,7 +136,13 @@ namespace travex::translator {
         }
 
         const OpMetadata& meta = it->second;
-        std::vector<AbstractUop> uops = map_to_uops(meta, suffix); // TODO
+        std::vector<AbstractUop> uops;
+
+        if(map_to_uops(meta, suffix, &uops) < 0) {
+            // Shouldn't happen if the instruction is valid and supported
+            throw std::runtime_error("Failed to map vector instruction to uops: " + insn.disasm);
+        }
+        
         return uops;
     }
 } // namespace travex::translator
