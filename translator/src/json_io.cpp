@@ -3,6 +3,9 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -85,6 +88,148 @@ namespace travex::translator {
             return val.array_items();
         }
 
+        const char* to_string(AbstractOp op) {
+            switch (op) {
+                case AbstractOp::MEM_TO_VWR: return "MEM_TO_VWR";
+                case AbstractOp::VWR_TO_MEM: return "VWR_TO_MEM";
+                case AbstractOp::VRF_TO_VWR: return "VRF_TO_VWR";
+                case AbstractOp::VWR_TO_VRF: return "VWR_TO_VRF";
+                case AbstractOp::VFU_EXEC:   return "VFU_EXEC";
+                case AbstractOp::MASK_OP:    return "MASK_OP";
+                case AbstractOp::SLIDE:      return "SLIDE";
+                case AbstractOp::VSETVL:     return "VSETVL";
+                default:                     return "INVALID";
+            }
+        }
+
+        const char* to_string(AluOp op) {
+            switch (op) {
+                case AluOp::OP_ADD:  return "OP_ADD";
+                case AluOp::OP_SUB:  return "OP_SUB";
+                case AluOp::OP_MIN:  return "OP_MIN";
+                case AluOp::OP_MAX:  return "OP_MAX";
+                case AluOp::OP_AND:  return "OP_AND";
+                case AluOp::OP_OR:   return "OP_OR";
+                case AluOp::OP_XOR:  return "OP_XOR";
+                case AluOp::OP_MUL:  return "OP_MUL";
+                case AluOp::OP_MACC: return "OP_MACC";
+                case AluOp::OP_REM:  return "OP_REM";
+                case AluOp::OP_DIV:  return "OP_DIV";
+                default:             return "INVALID";
+            }
+        }
+
+        const char* to_string(ShufflerMode mode) {
+            switch (mode) {
+                case ShufflerMode::SLIDE_UP:   return "SLIDE_UP";
+                case ShufflerMode::SLIDE_DOWN: return "SLIDE_DOWN";
+                case ShufflerMode::BROADCAST:  return "BROADCAST";
+                default:                       return "INVALID";
+            }
+        }
+
+        const char* to_string(MemAccessType access) {
+            switch (access) {
+                case MemAccessType::UNIT_STRIDE: return "UNIT_STRIDE";
+                case MemAccessType::STRIDED:     return "STRIDED";
+                case MemAccessType::INDEXED:     return "INDEXED";
+                default:                         return "INVALID";
+            }
+        }
+
+        json11::Json insn_to_json(const RaveInstruction& insn) {
+            json11::Json::array src_arr;
+            src_arr.reserve(insn.src_regs.size());
+            for (uint8_t r : insn.src_regs) {
+                src_arr.push_back(static_cast<int>(r));
+            }
+            return json11::Json::object{
+                {"type", "scalar"},
+                {"disasm", insn.disasm},
+                {"kind", insn.kind},
+                {"dst_reg", static_cast<int>(insn.dst_reg)},
+                {"src_regs", std::move(src_arr)}
+            };
+        }
+
+        json11::Json uop_to_json(const AbstractUop& uop) {
+            json11::Json::object obj{
+                {"type", "uop"},
+                {"op", to_string(uop.op)},
+                {"is_masked", uop.is_masked}
+            };
+
+            switch (uop.op) {
+                case AbstractOp::MEM_TO_VWR:
+                case AbstractOp::VWR_TO_MEM:
+                    obj["vreg"] = static_cast<int>(uop.mem.vreg);
+                    obj["access_type"] = to_string(uop.mem.access_type);
+                    break;
+                case AbstractOp::VRF_TO_VWR:
+                case AbstractOp::VWR_TO_VRF:
+                    obj["vreg"] = static_cast<int>(uop.vrf_vwr.vreg);
+                    break;
+                case AbstractOp::VFU_EXEC:
+                    obj["alu_op"] = to_string(uop.vfu.alu_op);
+                    obj["vd"] = static_cast<int>(uop.vfu.vd);
+                    obj["vs1"] = static_cast<int>(uop.vfu.vs1);
+                    obj["vs2"] = static_cast<int>(uop.vfu.vs2);
+                    break;
+                case AbstractOp::SLIDE:
+                    obj["mode"] = to_string(uop.slide.mode);
+                    obj["vd"] = static_cast<int>(uop.slide.vd);
+                    obj["vs"] = static_cast<int>(uop.slide.vs);
+                    obj["offset"] = uop.slide.offset;
+                    break;
+                case AbstractOp::VSETVL:
+                case AbstractOp::MASK_OP:
+                default:
+                    break;
+            }
+            return obj;
+        }
+
+        json11::Json bb_to_json(const DecodedBasicBlock& bb) {
+            std::ostringstream pc_hex;
+            pc_hex << "0x" << std::hex << bb.pc_start;
+
+            json11::Json::array insns_arr;
+            std::visit([&insns_arr](const auto& block) {
+                insns_arr.reserve(block.size());
+                for (const auto& item : block) {
+                    using ItemT = std::decay_t<decltype(item)>;
+                    if constexpr (std::is_same_v<ItemT, RaveInstruction>) {
+                        insns_arr.push_back(insn_to_json(item));
+                    } else {
+                        std::visit([&insns_arr](const auto& elem) {
+                            using ElemT = std::decay_t<decltype(elem)>;
+                            if constexpr (std::is_same_v<ElemT, RaveInstruction>) {
+                                insns_arr.push_back(insn_to_json(elem));
+                            } else {
+                                insns_arr.push_back(uop_to_json(elem));
+                            }
+                        }, item);
+                    }
+                }
+            }, bb.instructions);
+
+            return json11::Json::object{
+                {"id", static_cast<int>(bb.id)},
+                {"pc_start", pc_hex.str()},
+                {"has_vector", bb.has_vector},
+                {"instructions", std::move(insns_arr)}
+            };
+        }
+
+        int write_json_file(const json11::Json& json_obj, const std::string& output_file) {
+            std::ofstream out(output_file);
+            if (!out.is_open()) {
+                return -1;
+            }
+            out << json_obj.dump() << '\n';
+            return out.good() ? 0 : -1;
+        }
+
     } // namespace
     
     RaveAnalysis load_rave_analysis(const std::string& path) {
@@ -158,8 +303,24 @@ namespace travex::translator {
     }
 
     int dump_translated_bb(const DecodedBasicBlock& bb, const std::string& output_file) {
-        
-        return 0;
+        return write_json_file(bb_to_json(bb), output_file);
+    }
+
+    int dump_translated_analysis(const std::string& binary,
+                                 const std::vector<DecodedBasicBlock>& bbs,
+                                 const std::string& output_file) {
+        json11::Json::array nodes_arr;
+        nodes_arr.reserve(bbs.size());
+        for (const auto& bb : bbs) {
+            nodes_arr.push_back(bb_to_json(bb));
+        }
+
+        json11::Json root = json11::Json::object{
+            {"binary", binary},
+            {"total_unique_bbs", static_cast<int>(bbs.size())},
+            {"nodes", std::move(nodes_arr)}
+        };
+        return write_json_file(root, output_file);
     }
 
 } // namespace travex::translator

@@ -66,14 +66,10 @@ VWR_TO_VRF vz
 VSETVL
 
 * `vslide1up.vx`
-VRF_TO_VWR vx
 SLIDE SLIDE_UP,  vz, vx, 1
-VWR_TO_VRF vz
 
 * `vslide1down.vx`
-VRF_TO_VWR vx
 SLIDE SLIDE_DOWN,  vz, vx, 1
-VWR_TO_VRF vz
 
 * `vadd.vv`
 VRF_TO_VWR     vy

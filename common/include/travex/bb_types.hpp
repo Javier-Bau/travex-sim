@@ -2,6 +2,8 @@
 #include <vector>
 #include <cstdint>
 #include <string>
+#include <variant>
+#include "travex/isa_uops.hpp"
 
 namespace travex {
 
@@ -41,12 +43,13 @@ namespace travex {
         ARITH,
         SLIDE,
         LOAD,
-        STORE
+        STORE,
+        VSETVL
     };
 
     struct OpMetadata {
         InstFamily family;
-        std::variant<AluOp, ShufflerMode, MemAccessType> op;
+        std::variant<std::monostate, AluOp, ShufflerMode, MemAccessType> op;
         uint32_t param = 0; // EEW para loads/stores, offset para slides, etc.
     };
 

@@ -14,18 +14,18 @@ int main(int argc, char* argv[]) {
     }
 
     try {
-        
         RaveAnalysis analysis = load_rave_analysis(argv[1]);
-        for(auto& bb : analysis.nodes) {
-            DecodedBasicBlock decoded_bb = decode_basic_block(bb);
-            
-            if(dump_translated_bb(decoded_bb, argv[2]) < 0) {
-                fprintf(stderr, "Failed to dump translated basic block with ID %u\n", decoded_bb.id);
-                return 1;
-            }
-        }
-        
+        std::vector<DecodedBasicBlock> decoded_bbs;
+        decoded_bbs.reserve(analysis.nodes.size());
 
+        for (auto& bb : analysis.nodes) {
+            decoded_bbs.push_back(decode_basic_block(bb));
+        }
+
+        if (dump_translated_analysis(analysis.binary, decoded_bbs, argv[2]) < 0) {
+            fprintf(stderr, "Failed to dump translated analysis to %s\n", argv[2]);
+            return 1;
+        }
     } catch (const std::exception& e) {
         std::fprintf(stderr, "[ERROR]%s\n", e.what());
         return 1;

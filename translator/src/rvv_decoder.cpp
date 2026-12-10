@@ -20,72 +20,109 @@ namespace travex::translator {
             return {full.substr(0, dot_pos), full.substr(dot_pos + 1)};
         };
 
+        /** Funciones de apoyo para crear uop abstractas */
+        AbstractUop make_vrf_vwr(AbstractOp op, bool is_masked, int8_t vreg) {
+            AbstractUop u{};
+            u.op = op;
+            u.is_masked = is_masked;
+            u.vrf_vwr = {vreg};
+            return u;
+        }
+
+        AbstractUop make_mem_uop(AbstractOp op, bool is_masked, int8_t vreg, MemAccessType access_type) {
+            AbstractUop u{};
+            u.op = op;
+            u.is_masked = is_masked;
+            u.mem = {vreg, access_type};
+            return u;
+        }
+
+        AbstractUop make_exec_uop(bool is_masked, AluOp alu_op, int8_t vd, int8_t vs1, int8_t vs2) {
+            AbstractUop u{};
+            u.op = AbstractOp::VFU_EXEC;
+            u.is_masked = is_masked;
+            u.vfu = {alu_op, vd, vs1, vs2};
+            return u;
+        }
+
+        AbstractUop make_slide_uop(bool is_masked, ShufflerMode mode, int8_t vd, int8_t vs, int32_t offset) {
+            AbstractUop u{};
+            u.op = AbstractOp::SLIDE;
+            u.is_masked = is_masked;
+            u.slide = {mode, vd, vs, offset};
+            return u;
+        }
+
         /** Faltaría diferentes suffix. Por el momento solo .vv */
         // [[maybe_unused]] para que no salga warning
-        int map_to_uops(const OpMetadata& meta, [[maybe_unused]] std::string_view suffix, std::vector<AbstractUop> * uops, bool is_masked = false) {
-            // TODO: Implement the mapping logic
+        int map_to_uops(const OpMetadata& meta, const RaveInstruction& insn, [[maybe_unused]] std::string_view suffix, std::vector<AbstractUop>* uops, bool is_masked = false) {
             if (!uops) return -1;
             uops->clear();
 
-            int8_t vsrc1 = 1, vsrc2 = 2, vdst = 3;
+            const int8_t vdst = (insn.dst_reg >= 0) ? static_cast<int8_t>(insn.dst_reg) : -1;
+
             switch (meta.family) {
                 case InstFamily::ARITH: {
                     const auto* val = std::get_if<AluOp>(&meta.op);
-                    if (!val)
-                        return -1; // Invalid operation
+                    if (!val || vdst < 0 || insn.src_regs.empty())
+                        return -1; // Invalid operation or missing operands
 
-                    uops->reserve(4);
-                        
-                    AbstractUop u1{AbstractOp::VRF_TO_VWR, is_masked};
-                    u1.vrf_vwr = {vsrc1};
-                    uops->push_back(u1);
+                    const int8_t vsrc1 = static_cast<int8_t>(insn.src_regs[0]);
+                    const bool has_two_srcs = insn.src_regs.size() >= 2;
+                    const int8_t vsrc2 = has_two_srcs ? static_cast<int8_t>(insn.src_regs[1]) : -1;
 
-                    AbstractUop u2{AbstractOp::VRF_TO_VWR, is_masked};
-                    u2.vrf_vwr = {vsrc2};
-                    uops->push_back(u2);
+                    uops->reserve(has_two_srcs ? 4 : 3);
+                    uops->push_back(make_vrf_vwr(AbstractOp::VRF_TO_VWR, is_masked, vsrc1));
+                    if (has_two_srcs) {
+                        uops->push_back(make_vrf_vwr(AbstractOp::VRF_TO_VWR, is_masked, vsrc2));
+                    }
 
-                    AbstractUop u3{AbstractOp::VFU_EXEC, is_masked};
-                    u3.vfu = {*val, vdst, vsrc1, vsrc2};
-                    uops->push_back(u3);
-
-                    AbstractUop u4{AbstractOp::VWR_TO_VRF, is_masked};
-                    u4.vrf_vwr = {vdst};
-                    uops->push_back(u4);
+                    uops->push_back(make_exec_uop(is_masked, *val, vdst, vsrc1, vsrc2));
+                    uops->push_back(make_vrf_vwr(AbstractOp::VWR_TO_VRF, is_masked, vdst));
                     break;
                 }
                 case InstFamily::SLIDE: {
                     // Map slide operations
                     const auto* mode = std::get_if<ShufflerMode>(&meta.op);
-                    if (!mode)
-                        return -1; // Invalid operation
+                    if (!mode || vdst < 0 || insn.src_regs.empty())
+                        return -1; // Invalid operation or missing operands
+
+                    const int8_t vsrc1 = static_cast<int8_t>(insn.src_regs[0]);
 
                     // As dynamicly we could do it with just 2 mvs (VRF_TO_VWR, VWR_TO_VRF) if its 64 bits wide. Through abstract operations we don't know which moves we've got to do.
                     uops->reserve(1);
-                    AbstractUop u{AbstractOp::SLIDE, is_masked};
-                    u.slide = {*mode, vdst, vsrc1, static_cast<int32_t>(meta.param)};
-                    uops->push_back(u);
+                    uops->push_back(make_slide_uop(is_masked, *mode, vdst, vsrc1, static_cast<int32_t>(meta.param)));
                     break;
                 }
                 case InstFamily::LOAD: {
                     // Map load operations
                     const auto* access_type_l = std::get_if<MemAccessType>(&meta.op);
-                    if(!access_type_l)
-                        return -1; // Invalid operation
+                    if (!access_type_l || vdst < 0)
+                        return -1; // Invalid operation or missing destination
 
-                    uops->reserve(2); 
-                    uops->push_back({AbstractOp::MEM_TO_VWR, is_masked, vdst, *access_type_l});
-                    uops->push_back({AbstractOp::VWR_TO_VRF, is_masked, vdst});
+                    uops->reserve(2);
+                    uops->push_back(make_mem_uop(AbstractOp::MEM_TO_VWR, is_masked, vdst, *access_type_l));
+                    uops->push_back(make_vrf_vwr(AbstractOp::VWR_TO_VRF, is_masked, vdst));
                     break;
                 }
                 case InstFamily::STORE: {
                     // Map store operations
                     const auto* access_type_s = std::get_if<MemAccessType>(&meta.op);
-                    if(!access_type_s)
-                        return -1; // Invalid operation
+                    if (!access_type_s || insn.src_regs.empty())
+                        return -1; // Invalid operation or missing source
 
-                    uops->reserve(2); 
-                    uops->push_back({AbstractOp::VRF_TO_VWR, is_masked, vsrc1});
-                    uops->push_back({AbstractOp::VWR_TO_MEM, is_masked, vsrc1, *access_type_s});
+                    const int8_t vsrc1 = static_cast<int8_t>(insn.src_regs[0]);
+
+                    uops->reserve(2);
+                    uops->push_back(make_vrf_vwr(AbstractOp::VRF_TO_VWR, is_masked, vsrc1));
+                    uops->push_back(make_mem_uop(AbstractOp::VWR_TO_MEM, is_masked, vsrc1, *access_type_s));
+                    break;
+                }
+                case InstFamily::VSETVL: {
+                    AbstractUop u{};
+                    u.op = AbstractOp::VSETVL;
+                    u.is_masked = false;
+                    uops->push_back(u);
                     break;
                 }
                 default:
@@ -138,7 +175,7 @@ namespace travex::translator {
         const OpMetadata& meta = it->second;
         std::vector<AbstractUop> uops;
 
-        if(map_to_uops(meta, suffix, &uops) < 0) {
+        if(map_to_uops(meta, insn, suffix, &uops) < 0) {
             // Shouldn't happen if the instruction is valid and supported
             throw std::runtime_error("Failed to map vector instruction to uops: " + insn.disasm);
         }

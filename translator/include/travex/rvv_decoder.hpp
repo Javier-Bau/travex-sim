@@ -31,7 +31,10 @@ namespace travex::translator {
         {"vse32",      {InstFamily::STORE,  MemAccessType::UNIT_STRIDE, 32}},
         {"vse64",      {InstFamily::STORE,  MemAccessType::UNIT_STRIDE, 64}},
         {"vslide1up",  {InstFamily::SLIDE,  ShufflerMode::SLIDE_UP,     1}},
-        {"vslide1down",{InstFamily::SLIDE,  ShufflerMode::SLIDE_DOWN,   1}}
+        {"vslide1down",{InstFamily::SLIDE,  ShufflerMode::SLIDE_DOWN,   1}},
+        {"vsetvl",     {InstFamily::VSETVL, std::monostate{},           0}},
+        {"vsetvli",    {InstFamily::VSETVL, std::monostate{},           0}},
+        {"vsetivli",   {InstFamily::VSETVL, std::monostate{},           0}}
         // To be completed...
     };
 
