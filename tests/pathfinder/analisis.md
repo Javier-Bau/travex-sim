@@ -84,3 +84,4 @@ VWR_TO_MEM 65, UNIT_STRIDE
 
 # Conclusiones temporales:
 * Traducción correcta: Instrucciones vsetvli, vle.v, vslide1up, vslide1down, vop.vv, vse.v traducidas correctamente.
+* No se confirma la traducción correcta de instrucciones vop.vx, vi, vf
