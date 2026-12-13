@@ -1,6 +1,9 @@
 # TRAVEX (Trace-driven RISC-V Vector Exploration)
 Modular, trace-driven microarchitectural simulator for RISC-V Vector (RVV) experimental layout, enabling rapid Design Space Exploration (DSE) of Vector Working Registers (VWR), tile shufflers, and datapath topologies from compressed basic-block execution traces.
 
+# Arquitectura
+![Esquema de arquitectura de TRAVEX](docs/esquema.png)
+
 # Estructura (Provisional)
 | Ruta | Contenido |
 | --- | --- |

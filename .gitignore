@@ -1,0 +1,20 @@
+# Build directories & binaries
+build/
+**/build/
+*.o
+*.obj
+*.d
+*.a
+*.so
+*.out
+
+# C++ / tooling / CMake
+.cache/
+compile_commands.json
+CMakeFiles/
+CMakeCache.txt
+cmake-build-*/
+
+# Logs & temp. files
+*.log
+*.tmp
