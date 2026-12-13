@@ -20,6 +20,17 @@ namespace travex::translator {
             return {full.substr(0, dot_pos), full.substr(dot_pos + 1)};
         };
 
+        constexpr uint8_t VREG_OFFSET = 64; // RAVE: 0..31 GPR, 32..63 FPR, 64..95 VRF
+
+        int8_t find_first_vreg(const std::vector<uint8_t>& regs) {
+            for (uint8_t r : regs) {
+                if (r >= VREG_OFFSET) {
+                    return static_cast<int8_t>(r);
+                }
+            }
+            return -1;
+        }
+
         /** Funciones de apoyo para crear uop abstractas */
         AbstractUop make_vrf_vwr(AbstractOp op, bool is_masked, int8_t vreg) {
             AbstractUop u{};
@@ -67,8 +78,9 @@ namespace travex::translator {
                     if (!val || vdst < 0 || insn.src_regs.empty())
                         return -1; // Invalid operation or missing operands
 
+                    // RAVE emite los registros fuente en orden: I mean, vadd vd, vs2, vs1. VSRC = [vs2, vs1].
                     const int8_t vsrc1 = static_cast<int8_t>(insn.src_regs[0]);
-                    const bool has_two_srcs = insn.src_regs.size() >= 2;
+                    const bool has_two_srcs = insn.src_regs.size() >= 2 && insn.src_regs[1] >= VREG_OFFSET;
                     const int8_t vsrc2 = has_two_srcs ? static_cast<int8_t>(insn.src_regs[1]) : -1;
 
                     uops->reserve(has_two_srcs ? 4 : 3);
@@ -108,10 +120,9 @@ namespace travex::translator {
                 case InstFamily::STORE: {
                     // Map store operations
                     const auto* access_type_s = std::get_if<MemAccessType>(&meta.op);
-                    if (!access_type_s || insn.src_regs.empty())
-                        return -1; // Invalid operation or missing source
-
-                    const int8_t vsrc1 = static_cast<int8_t>(insn.src_regs[0]);
+                    const int8_t vsrc1 = find_first_vreg(insn.src_regs);
+                    if (!access_type_s || vsrc1 < 0)
+                        return -1; // Invalid operation or missing vector source
 
                     uops->reserve(2);
                     uops->push_back(make_vrf_vwr(AbstractOp::VRF_TO_VWR, is_masked, vsrc1));
