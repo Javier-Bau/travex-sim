@@ -19,7 +19,7 @@ Estas limitaciones podrán ser modificadas con una justificación clara, permiti
 
 ### 2.1. Usos aceptados actualmente (modificado a 14/12/2026)
 Se considera válido el uso de herramientas de IA:
-* Corrección ortográfica, gramatical y mejora de la comprensión en la redacción de la memoria o documentación (manteniendo el contenido original del autor).
+* Corrección ortográfica, gramatical y mejora de la comprensión en la redacción de la memoria o documentación o en la traducción para garantizar consistencia de comentarios dentro del código (manteniendo el contenido original del autor).
 * Generación de plantillas o tablas en $\LaTeX$, Markdown, HTML o hojas de estilo.
 * Interpretación de mensajes de error, identificación de fallos de sintaxis y consulta sobre el funcionamiento de librerías secundarias (e.g. json_io).
 * Lluvia de ideas preliminar y posterior valoración de opciones interesantes a valorar (siempre ha de garantizarse que ha sido razonado y concluido como opción coherente por el autor).
@@ -41,7 +41,14 @@ Queda fuera del ámbito permitido:
 Para mantener la trazabilidad del código y **rigor académico**, cualquier intervención significativa deberá documentarse siguiendo estas pautas:
 
 1. **En el código fuente:** Añadir un comentario breve sobre la función o bloque indicando que fue asistido por IA y revisado por el autor (e.g. `// Generado con asistencia de [Modelo IA / herramienta] y validado.`).
-2. **En el control de versiones (Git):** Mencionar el uso de asistencia de IA en los commits cuando sea claramente relevante.
+2. **En el control de versiones (Git):** Mencionar el uso de asistencia de IA en los commits cuando sea relevante mediante el trailer `AI-Assisted:` (usando dos `-m` o el editor):
+   ```bash
+   git commit -m "<tipo>(<ámbito>): <descripción breve>" -m "AI-Assisted: <Herramienta (Modelo)>"
+   ```
+   Ejemplo:
+   ```bash
+   git commit -m "chore(comments): translate code comments to English for consistency" -m "AI-Assisted: Antigravity (Gemini 4 Hydrogen)"
+   ```
 
 ---
 

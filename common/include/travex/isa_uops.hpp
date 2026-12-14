@@ -3,20 +3,20 @@
 
 namespace travex {
 
-    // Operaciones abstractas (salida de translator, entrada de DynamicScheduler)
+    // Abstract operations (translator output, DynamicScheduler input)
     enum class AbstractOp : uint8_t {
         INVALID = 0,
         MEM_TO_VWR,      // L2 -> VWR
         VWR_TO_MEM,      // VWR -> L2
         VRF_TO_VWR,      // VRF -> VWR
         VWR_TO_VRF,      // VWR -> VRF
-        VFU_EXEC,        // Operación VFU
-        MASK_OP,         // Operación de la unidad de máscaras
-        SLIDE,           // Movimiento en Tile Shuffler (o en VFU para SEW < 64)
+        VFU_EXEC,        // VFU operation
+        MASK_OP,         // Mask unit operation
+        SLIDE,           // Tile Shuffler movement (or in VFU for SEW < 64)
         VSETVL           // VSETVL
     };
 
-    // Operaciones físicas (salida de DynamicScheduler, entrada de TimingSimulator)
+    // Concrete physical operations (DynamicScheduler output, TimingSimulator input)
     enum class ConcreteOp : uint8_t {
         INVALID = 0,
         MEM_TO_VWR,      // L2 -> VWR
@@ -26,13 +26,13 @@ namespace travex {
         VWR_TO_VWR,      // VWR -> VWR
         VWR_TO_REG,      // VWR -> REG
         REG_TO_VWR,      // REG -> VWR
-        VFU_EXEC,        // Operación VFU
-        MASK_OP,         // Operación de la unidad de máscaras
+        VFU_EXEC,        // VFU operation
+        MASK_OP,         // Mask unit operation
         VSETVL           // VSETVL
         // Slide would not be a concrete op, as it is implemented in the VFU or in the Shuffler, depending on the dynamic context.
     };
 
-    // Modos del Shuffler
+    // Shuffler modes
     enum class ShufflerMode : uint8_t {
         INVALID = 0,
         SLIDE_UP,
@@ -40,7 +40,7 @@ namespace travex {
         BROADCAST
     };
 
-    // Operación interna de la VFU
+    // Internal VFU operation
     enum class AluOp : uint8_t {
         INVALID = 0,
         OP_ADD, OP_SUB, OP_MIN, OP_MAX, OP_AND, OP_OR, OP_XOR,
@@ -48,7 +48,7 @@ namespace travex {
         OP_REM, OP_DIV
     };
 
-    // Tipo de acceso a memoria
+    // Memory access type
     enum class MemAccessType : uint8_t {
         INVALID = 0,
         UNIT_STRIDE,

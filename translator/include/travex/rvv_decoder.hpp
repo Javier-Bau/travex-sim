@@ -10,12 +10,12 @@
 
 namespace travex::translator {
 
-    /* Temporalmente no usado
+    /* Temporarily unused
     enum class RaveInsnKind : uint8_t {
         INVALID = 0,
         SCALAR = 1,
         VECTOR_UNIMPLEMENTED = 2
-    }; // Para el kind a partir de este momento estas serán las distinciones.
+    }; // Future distinction for the kind field.
     */
 
     static const std::unordered_map<std::string_view, OpMetadata> RVV_OP_TABLE = {

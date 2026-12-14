@@ -50,7 +50,7 @@ namespace travex {
     struct OpMetadata {
         InstFamily family;
         std::variant<std::monostate, AluOp, ShufflerMode, MemAccessType> op;
-        uint32_t param = 0; // EEW para loads/stores, offset para slides, etc.
+        uint32_t param = 0; // EEW for loads/stores, offset for slides, etc.
     };
 
 };

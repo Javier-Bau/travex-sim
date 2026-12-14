@@ -30,28 +30,28 @@ namespace travex::translator {
                 throw_error("Error al leer metadatos de archivo");
             }
 
-            std::string content(static_cast<size_t>(st.st_size), '\0'); // Iniciamos content con el tamaño del archivo a todo '\0'
+            std::string content(static_cast<size_t>(st.st_size), '\0'); // Pre-allocate content to file size filled with '\0'
             size_t total_read = 0;
 
             while (total_read < content.size()) {
                 ssize_t n = ::read(fd, &content[total_read], content.size()-total_read);
                 if (n < 0) {
-                    if (errno == EINTR) continue; // Reintentar si interrumpe una señal
+                    if (errno == EINTR) continue; // Retry if interrupted by a signal
                     ::close(fd);
                     throw_error("Error al leer archivo");
                 }
-                if (n == 0) break; // EOF inesperado
+                if (n == 0) break; // Unexpected EOF
                 total_read += static_cast<size_t>(n);
             }
 
             ::close(fd);
-            content.resize(total_read); // Por si el archivo es más pequeño al final.
+            content.resize(total_read); // In case the actual bytes read are fewer than st_size
             return content;
         }
 
-        /** Validadores/wrappers para json 11 */ 
+        /** Validators/wrappers for json11 */
 
-        /** ctx: Contexto para poder identificar el error. */
+        /** ctx: Context string for error reporting. */
         const json11::Json& require_key(const json11::Json& obj, const std::string& key, const std::string& ctx) {
             if (!obj.is_object()) {
                 throw std::runtime_error("[JSON_IO] Se esperaba un objeto JSON en " + ctx);

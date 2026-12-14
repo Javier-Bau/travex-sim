@@ -31,7 +31,7 @@ namespace travex::translator {
             return -1;
         }
 
-        /** Funciones de apoyo para crear uop abstractas */
+        /** Helper functions to build abstract uops */
         AbstractUop make_vrf_vwr(AbstractOp op, bool is_masked, int8_t vreg) {
             AbstractUop u{};
             u.op = op;
@@ -64,8 +64,8 @@ namespace travex::translator {
             return u;
         }
 
-        /** Faltaría diferentes suffix. Por el momento solo .vv */
-        // [[maybe_unused]] para que no salga warning
+        /** Additional suffixes still pending; currently focused on .vv */
+        // [[maybe_unused]] to suppress compiler warning
         int map_to_uops(const OpMetadata& meta, const RaveInstruction& insn, [[maybe_unused]] std::string_view suffix, std::vector<AbstractUop>* uops, bool is_masked = false) {
             if (!uops) return -1;
             uops->clear();
@@ -78,7 +78,7 @@ namespace travex::translator {
                     if (!val || vdst < 0 || insn.src_regs.empty())
                         return -1; // Invalid operation or missing operands
 
-                    // RAVE emite los registros fuente en orden: I mean, vadd vd, vs2, vs1. VSRC = [vs2, vs1].
+                    // RAVE emits source registers in assembly order: e.g. vadd vd, vs2, vs1 -> src_regs = [vs2, vs1].
                     const int8_t vsrc1 = static_cast<int8_t>(insn.src_regs[0]);
                     const bool has_two_srcs = insn.src_regs.size() >= 2 && insn.src_regs[1] >= VREG_OFFSET;
                     const int8_t vsrc2 = has_two_srcs ? static_cast<int8_t>(insn.src_regs[1]) : -1;
@@ -150,12 +150,12 @@ namespace travex::translator {
         out.has_vector = bb.has_vector;
 
         if (!bb.has_vector) {
-            // Mueve el buffer interno del vector sin tocar ni copiar instrucciones
+            // Move the internal vector buffer without touching or copying instructions
             out.instructions = std::move(bb.instructions);
             return out;
         }
 
-        // Si es un BB con instrucciones vectoriales, entonces hay que manejar cada instrucción 1 a 1.
+        // If it is a BB with vector instructions, handle each instruction one by one.
         MixedBlock mixed;
         mixed.reserve(bb.instructions.size());
         for (const auto& insn : bb.instructions) {
@@ -174,13 +174,13 @@ namespace travex::translator {
     }
     std::variant<RaveInstruction, std::vector<AbstractUop>> decode_instruction(const RaveInstruction& insn){
         if (insn.disasm.empty() || insn.disasm[0] != 'v') {
-            return insn; // Instrucción escalar
+            return insn; // Scalar instruction
         }
 
         const auto [base, suffix] = parse_mnemonic(insn.disasm);
         const auto it = RVV_OP_TABLE.find(base);
         if (it == RVV_OP_TABLE.end()) {
-            return insn; // Vectorial aún no soportada
+            return insn; // Vector instruction not yet supported
         }
 
         const OpMetadata& meta = it->second;

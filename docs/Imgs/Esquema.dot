@@ -1,3 +1,5 @@
+// Generado por Gemini Hydrogen con especificación manual del desarrollador
+
 digraph Esquema {
     // Disposición horizontal (izquierda a derecha)
     rankdir=LR;
