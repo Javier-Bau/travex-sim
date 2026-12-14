@@ -41,13 +41,17 @@ Queda fuera del ámbito permitido:
 Para mantener la trazabilidad del código y **rigor académico**, cualquier intervención significativa deberá documentarse siguiendo estas pautas:
 
 1. **En el código fuente:** Añadir un comentario breve sobre la función o bloque indicando que fue asistido por IA y revisado por el autor (e.g. `// Generado con asistencia de [Modelo IA / herramienta] y validado.`).
-2. **En el control de versiones (Git):** Mencionar el uso de asistencia de IA en los commits cuando sea relevante mediante el trailer `AI-Assisted:` (usando dos `-m` o el editor):
+2. **En el control de versiones (Git):** Mencionar el uso de asistencia de IA en los commits cuando sea relevante mediante el trailer `AI-Assisted:` indicando el nivel de intervención:
+   - `[editorial]`: redacción, formato, estructuración o traducción sobre ideas y diseño 100% del autor.
+   - `[support]`: código repetitivo, utilidades, I/O, scripts o tests bajo especificación del autor.
+   - `[co-design]`: revisión, análisis de alternativas, depuración o refactorización guiada.
+
    ```bash
-   git commit -m "<tipo>(<ámbito>): <descripción breve>" -m "AI-Assisted: <Herramienta (Modelo)>"
+   git commit -m "<tipo>(<ámbito>): <descripción breve>" -m "AI-Assisted: <Herramienta (Modelo)> [<nivel>]"
    ```
    Ejemplo:
    ```bash
-   git commit -m "chore(comments): translate code comments to English for consistency" -m "AI-Assisted: Antigravity (Gemini 4 Hydrogen)"
+   git commit -m "chore(comments): translate code comments to English for consistency" -m "AI-Assisted: Antigravity (Gemini 4 Hydrogen) [editorial]"
    ```
 
 ---

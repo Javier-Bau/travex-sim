@@ -2,7 +2,7 @@
 Modular, trace-driven microarchitectural simulator for RISC-V Vector (RVV) experimental layout, enabling rapid Design Space Exploration (DSE) of Vector Working Registers (VWR), tile shufflers, and datapath topologies from compressed basic-block execution traces.
 
 # Arquitectura
-![Esquema de arquitectura de TRAVEX](docs/Imgs/Esquema.png)
+![Esquema de arquitectura de TRAVEX](docs/imgs/Esquema.png)
 
 # Estructura (Provisional)
 | Ruta | Contenido |
@@ -14,7 +14,7 @@ Modular, trace-driven microarchitectural simulator for RISC-V Vector (RVV) exper
 
 # Clonar el repositorio y sus submódulos
 ```bash
-git clone --recurse-submodules https://github.com/mihaibaja/Profiling.git
+git clone --recurse-submodules https://github.com/Javier-Bau/travex-sim.git
 cd Profiling
 ```
 Si ya lo clonaste sin submódulos:

@@ -9,10 +9,11 @@ Guía rápida de contexto, arquitectura y convenciones para trabajar en este rep
 - `rave-ext/`: Submódulo del perfilador RAVE extendido.
 - `tests/`: Casos de prueba y validación (p. ej. `tests/pathfinder/`).
 - `docs/`: Documentación de diseño y planificación:
-  - `docs/Common/Microinstrucciones.md`: Floorplan, restricciones HW y definición de µOps abstractas/concretas.
-  - `docs/Common/ObjetivosSimulador.md`: Objetivos DSE, métricas y contención de recursos a modelar.
-  - `docs/Common/PlanTrabajo.md`: Hitos de desarrollo.
-  - `docs/AiUsage.md`: Política de uso de IA en el TFG.
+  - `docs/common/Microinstrucciones.md`: Floorplan, restricciones HW y definición de µOps abstractas/concretas.
+  - `docs/common/ObjetivosSimulador.md`: Objetivos DSE, métricas y contención de recursos a modelar.
+  - `docs/common/PlanTrabajo.md`: Hitos de desarrollo.
+  - `docs/simulator/DynamicScheduler.md`: Diseño y responsabilidades del planificador dinámico.
+  - `docs/AIUsage.md`: Política de uso de IA en el TFG.
 
 ## 2. Reglas de arquitectura (no romper)
 - **`translator/`**: 100% agnóstico de los parámetros microarquitectónicos (`K`, nº de VWRs, políticas de reemplazo, latencias).
@@ -23,7 +24,7 @@ Guía rápida de contexto, arquitectura y convenciones para trabajar en este rep
 
 ## 3. Convenciones
 - **C/C++**: Estándar C++17 (`-std=c++17 -Wall -Wextra`), nombres de archivos y símbolos en `snake_case`.
-- **`docs/`**: Nombres de archivos y carpetas en `PascalCase`.
+- **`docs/`**: Carpetas en minúsculas (`snake_case`) y archivos en `PascalCase`.
 - **Commits**: Prefijos tipo `feat:`, `fix:`, `docs:`, `test:`, `chore:` (con ámbito opcional, p. ej. `fix(translator): ...`).
 - **Idioma**: Código e identificadores en inglés; documentación y comentarios en inglés de forma consistente.
 
