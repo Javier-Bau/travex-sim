@@ -2,7 +2,7 @@
 Modular, trace-driven microarchitectural simulator for RISC-V Vector (RVV) experimental layout, enabling rapid Design Space Exploration (DSE) of Vector Working Registers (VWR), tile shufflers, and datapath topologies from compressed basic-block execution traces.
 
 # Arquitectura
-![Esquema de arquitectura de TRAVEX](docs/esquema.png)
+![Esquema de arquitectura de TRAVEX](docs/Imgs/Esquema.png)
 
 # Estructura (Provisional)
 | Ruta | Contenido |
