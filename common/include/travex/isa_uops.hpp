@@ -76,4 +76,25 @@ namespace travex {
         // TODO
     };
 
+    enum class DynRegType : uint8_t {
+        INVALID = 0,
+        REC_HEADER,
+        REC_BB_EXEC,
+        REC_VTYPE,
+        REC_MEM_ADDR,
+        REC_EOF
+    };
+
+    struct DynReg {
+        DynRegType type = DynRegType::INVALID;
+        union {
+            struct { int32_t bb_id; } bb_exec;
+            struct { uint16_t vl_b; int16_t vtype; } vtype;
+            /** vl_b is the vector length in bytes when vl != VLMAX (0x7FFF) in that case.
+             *  On the other hand, vtype is the encoded vtype value (just 9 least significant bits). */
+            struct { // TODO
+                 } mem_addr;
+        };
+    };
+
 } // namespace travex

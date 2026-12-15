@@ -10,12 +10,11 @@ Diseño y responsabilidades del planificador dinámico en `simulator/`.
 ## 2. Jerarquía y configuración
 - **Clase base abstracta (`DynamicScheduler`)**: encapsula la lógica interna detrás de una interfaz mínima.
 - **Parámetros comunes (`config.yaml`)**: tamaño de ventana, granularidad en Shuffler, nº de VWR, política de expropiación y mecanismo de tratamiento de LMUL (FUTURO).
-- **Políticas de expropiación (`EvictionPolicy`)**: interfaz separada (p. ej. `FIFO`, `LRU`) para desacoplar la selección de víctimas de VWR del algoritmo de planificación.
+- **Políticas de expropiación (`EvictionPolicy`)**: interfaz separada (p. ej. `FIFO`, `LRU`) para desacoplar la selección de víctimas de VWR del algoritmo de planificación. Funciones abstractas: 
 
 ## 3. Contrato con `TraceStreamer`
-- `TraceStreamer` entrega el flujo de una uop en una (`schedule(...)`), no por bloques completos.
-- El scheduler acumula el contexto (de uops) internamente y decide cuando tratarlo (ordenarlo/quitar uops innecesarias...).
-- Al finalizar la traza, el streamer debe notificar el fin de flujo (`flush()` o equivalente) para resolver contextos parciales pendientes.
+- `TraceStreamer` entrega el flujo de un DecodedBasicBlock en uno (`schedule(...)`).
+- El scheduler almacena el contexto internamente y decide la unidad mínima a tratar (cuantas uop tiene en cuenta a la hora de ordenar/quitar uops...).
 
 ## 4. Desacoplamiento de `TimingSimulator`
 - Al no depender de latencias ni colas en tiempo real, el scheduler tiene que ser capaz de volcar un archivo intermedio de `ConcreteUop` para evaluarlo luego bajo distintas configuraciones de timing.

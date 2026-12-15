@@ -23,7 +23,7 @@
 - Se tiene que poder elegir la política de remplazo etc en `config.yaml` y **NO** se encarga de avanzar un reloj global o contabilizar nada. Eso lo delega en TimingSimulator.
 - **TimingSImulator:** Simula la ejecución ciclo a ciclo de las instrucciones, respentando dependencias, conflictos estructurales y acumulando las métricas necesarias para la evaluación.
 
-# MicroInstrucciones(temporales):
+# MicroInstrucciones (modificado a 15-12-2026):
 
 **Abstractas:**
 - MEM_TO_VWR (dest_vreg, tipo_acceso)
