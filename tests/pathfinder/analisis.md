@@ -1,5 +1,5 @@
+(Re-realizado a 16-12-2026 por cambio en uops abstractas)
 # KERNEL Pathfinder:
-
 ```
 -- BB #3115
 vsetvli a5, a5, e32, m1, ta, ma
@@ -21,65 +21,44 @@ vse32.v v1,(a3)
 ```
 VSETVLI
 -- vle32.v v1, (a3)
-MEM_TO_VWR 65, unit
-VWR_TO_VRF 65
+LOAD 65, unit
+
 -- vslide1up.vx v4,v1,t1
-SLIDE SLIDE_UP 68, 65, t1?
+SLIDE SLIDE_UP 68, 65, 1
+
 -- vle32.v v2,(a1)
-MEM_TO_VWR 66
-VWR_TO_VRF 66
+LOAD 66, unit
+
 -- vslide1down.vx v3,v1,a2
-SLIDE SLIDE_DOWN 67, 65, a2?
+SLIDE SLIDE_DOWN 67, 65, 1
+
 -- vmin.vv v1,v1,v4
-VRF_TO_VWR 65
-VRF_TO_VWR 68
-VFU_EXEC OP_MIN, 65, 65, 68
-VWR_TO_VRF 65
+EXEC OP_MIN, 65, 65, 68
+
 -- vmin.vv v1,v1,v3
-VRF_TO_VWR 65
-VRF_TO_VWR 67
-VFU_EXEC OP_MIN, 65, 65, 67
-VWR_TO_VRF 65
+EXEC OP_MIN, 65, 65, 67
+
 -- vadd.vv v1,v2,v1 
-VRF_TO_VWR 66
-VRF_TO_VWR 65
-VFU_EXEC OP_ADD, 65, 66, 65
-VWR_TO_VRF 65
+EXEC OP_ADD, 65, 66, 65
+
 -- vse32.v v1,(a3)
-VRF_TO_VWR 65
-VWR_TO_MEM 65, unit
+STORE 65, unit
 ```
 
 # Traducción hecha por el translator:
 ```
+-- BB #3115
 VSETVL
-MEM_TO_VWR 65, UNIT_STRIDE
-VWR_TO_VRF 65
+LOAD 65, UNIT_STRIDE
 
-SLIDE SLIDE_UP 68, 65, 1
-
-MEM_TO_VWR 66
-VWR_TO_VRF 66
-
-SLIDE SLIDE_DOWN 67, 65, 1
-
-VRF_TO_VWR 65
-VRF_TO_VWR 68
-VFU_EXEC OP_MIN, 65, 65, 68
-VWR_TO_VRF 65
-
-VRF_TO_VWR 65
-VRF_TO_VWR 67
-VFU_EXEC OP_MIN, 65, 65, 67
-VWR_TO_VRF 65
-
-VRF_TO_VWR 66
-VRF_TO_VWR 65
-VFU_EXEC OP_ADD, 65, 66, 65
-VWR_TO_VRF 65
-
-VRF_TO_VWR 65
-VWR_TO_MEM 65, UNIT_STRIDE
+-- BB #3116
+SLIDE SLIDE_UP, 68, 65, 1
+LOAD 66, UNIT_STRIDE
+SLIDE SLIDE_DOWN, 67, 65, 1
+EXEC OP_MIN, 65, 65, 68
+EXEC OP_MIN, 65, 65, 67
+EXEC OP_ADD, 65, 66, 65
+STORE 65, UNIT_STRIDE
 ```
 
 # Conclusiones temporales:
