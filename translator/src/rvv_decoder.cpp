@@ -32,14 +32,6 @@ namespace travex::translator {
         }
 
         /** Helper functions to build abstract uops */
-        AbstractUop make_vrf_vwr(AbstractOp op, bool is_masked, int8_t vreg) {
-            AbstractUop u{};
-            u.op = op;
-            u.is_masked = is_masked;
-            u.vrf_vwr = {vreg};
-            return u;
-        }
-
         AbstractUop make_mem_uop(AbstractOp op, bool is_masked, int8_t vreg, MemAccessType access_type) {
             AbstractUop u{};
             u.op = op;
@@ -50,7 +42,7 @@ namespace travex::translator {
 
         AbstractUop make_exec_uop(bool is_masked, AluOp alu_op, int8_t vd, int8_t vs1, int8_t vs2) {
             AbstractUop u{};
-            u.op = AbstractOp::VFU_EXEC;
+            u.op = AbstractOp::EXEC;
             u.is_masked = is_masked;
             u.vfu = {alu_op, vd, vs1, vs2};
             return u;
@@ -83,14 +75,8 @@ namespace travex::translator {
                     const bool has_two_srcs = insn.src_regs.size() >= 2 && insn.src_regs[1] >= VREG_OFFSET;
                     const int8_t vsrc2 = has_two_srcs ? static_cast<int8_t>(insn.src_regs[1]) : -1;
 
-                    uops->reserve(has_two_srcs ? 4 : 3);
-                    uops->push_back(make_vrf_vwr(AbstractOp::VRF_TO_VWR, is_masked, vsrc1));
-                    if (has_two_srcs) {
-                        uops->push_back(make_vrf_vwr(AbstractOp::VRF_TO_VWR, is_masked, vsrc2));
-                    }
-
+                    uops->reserve(1);
                     uops->push_back(make_exec_uop(is_masked, *val, vdst, vsrc1, vsrc2));
-                    uops->push_back(make_vrf_vwr(AbstractOp::VWR_TO_VRF, is_masked, vdst));
                     break;
                 }
                 case InstFamily::SLIDE: {
@@ -112,9 +98,8 @@ namespace travex::translator {
                     if (!access_type_l || vdst < 0)
                         return -1; // Invalid operation or missing destination
 
-                    uops->reserve(2);
-                    uops->push_back(make_mem_uop(AbstractOp::MEM_TO_VWR, is_masked, vdst, *access_type_l));
-                    uops->push_back(make_vrf_vwr(AbstractOp::VWR_TO_VRF, is_masked, vdst));
+                    uops->reserve(1);
+                    uops->push_back(make_mem_uop(AbstractOp::LOAD, is_masked, vdst, *access_type_l));
                     break;
                 }
                 case InstFamily::STORE: {
@@ -124,9 +109,8 @@ namespace travex::translator {
                     if (!access_type_s || vsrc1 < 0)
                         return -1; // Invalid operation or missing vector source
 
-                    uops->reserve(2);
-                    uops->push_back(make_vrf_vwr(AbstractOp::VRF_TO_VWR, is_masked, vsrc1));
-                    uops->push_back(make_mem_uop(AbstractOp::VWR_TO_MEM, is_masked, vsrc1, *access_type_s));
+                    uops->reserve(1);
+                    uops->push_back(make_mem_uop(AbstractOp::STORE, is_masked, vsrc1, *access_type_s));
                     break;
                 }
                 case InstFamily::VSETVL: {

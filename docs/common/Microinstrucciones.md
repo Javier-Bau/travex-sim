@@ -26,18 +26,16 @@
 # MicroInstrucciones (modificado a 15-12-2026):
 
 **Abstractas:**
-- MEM_TO_VWR (dest_vreg, tipo_acceso)
-- VWR_TO_MEM (src_vreg, tipo_acceso)
-- VRF_TO_VWR (src_vreg)
-- VWR_TO_VRF (dst_vreg)
-- VFU_EXEC (op, dst, src1, src2, src3)
-- SLIDE (modo, vd, vsrc, offset)
+- LOAD (dest_vreg, tipo_acceso, masked)
+- STORE (src_vreg, tipo_acceso, masked)
+- EXEC (op, dst, src1, src2, src3, masked)
+- SLIDE (modo, vd, vsrc, offset, masked)
 - VSETVL
-- MASK_OP (Operandos sin definir por el momento)
+- MASK_OP (Sin definir por el momento)
 
 **Concretas:**
 - MEM_TO_VWR (dest_vreg, dest_vwr, tipo_acceso)
-- VWR_TO_MEM (dest_vreg, dest_vwr, tipo_acceso)
+- VWR_TO_MEM (src_vreg, src_vwr, tipo_acceso)
 - VRF_TO_VWR (src_vreg, dest_vwr, dist)
 - VWR_TO_VRF (src_vwr, dst_vreg, dist)
 - VWR_TO_REG (src_vwr, dst_reg, offset)
@@ -46,6 +44,7 @@
 - VFU_EXEC (op, dst, src1, src2, src3) -> tanto src como dst pueden ser vwr o reg_id. El hecho de tomar vwr\[i-1\] etc viene definido por la OP y el estado dinámico en si.
 - VSETVL
 - MASK_OP
+
 # Floorplan con microinstrucciones:
 
 ![[Screenshot_20261127_125842_Samsung Notes (1).jpg]]

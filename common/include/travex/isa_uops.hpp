@@ -6,11 +6,9 @@ namespace travex {
     // Abstract operations (translator output, DynamicScheduler input)
     enum class AbstractOp : uint8_t {
         INVALID = 0,
-        MEM_TO_VWR,      // L2 -> VWR
-        VWR_TO_MEM,      // VWR -> L2
-        VRF_TO_VWR,      // VRF -> VWR
-        VWR_TO_VRF,      // VWR -> VRF
-        VFU_EXEC,        // VFU operation
+        LOAD,            // L2 -> VWR
+        STORE,           // VWR -> L2 (may imply VRF -> VWR)
+        EXEC,            // VFU operation
         MASK_OP,         // Mask unit operation
         SLIDE,           // Tile Shuffler movement (or in VFU for SEW < 64)
         VSETVL           // VSETVL
@@ -63,8 +61,8 @@ namespace travex {
         
         union {
             struct { int8_t vreg = -1; MemAccessType access_type = MemAccessType::INVALID; } mem;
-            struct { int8_t vreg; } vrf_vwr;
-            struct { AluOp alu_op; int8_t vd, vs1, vs2; } vfu;
+            // We do not add vs3 as it would be known by the dynamic scheduler that fused ops use vd as vsrc too.
+            struct { AluOp alu_op; int8_t vd, vs1, vs2; } vfu; 
             struct { ShufflerMode mode; int8_t vd, vs; int32_t offset; } slide;
             // VSETVL does not have atributes.
             // We ain't modeling mask ops for the moment.
@@ -93,7 +91,7 @@ namespace travex {
             /** vl_b is the vector length in bytes when vl != VLMAX (0x7FFF) in that case.
              *  On the other hand, vtype is the encoded vtype value (just 9 least significant bits). */
             struct { // TODO
-                 } mem_addr;
+                } mem_addr;
         };
     };
 

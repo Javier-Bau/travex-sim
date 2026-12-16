@@ -90,15 +90,13 @@ namespace travex::translator {
 
         const char* to_string(AbstractOp op) {
             switch (op) {
-                case AbstractOp::MEM_TO_VWR: return "MEM_TO_VWR";
-                case AbstractOp::VWR_TO_MEM: return "VWR_TO_MEM";
-                case AbstractOp::VRF_TO_VWR: return "VRF_TO_VWR";
-                case AbstractOp::VWR_TO_VRF: return "VWR_TO_VRF";
-                case AbstractOp::VFU_EXEC:   return "VFU_EXEC";
-                case AbstractOp::MASK_OP:    return "MASK_OP";
-                case AbstractOp::SLIDE:      return "SLIDE";
-                case AbstractOp::VSETVL:     return "VSETVL";
-                default:                     return "INVALID";
+                case AbstractOp::LOAD:    return "LOAD";
+                case AbstractOp::STORE:   return "STORE";
+                case AbstractOp::EXEC:    return "EXEC";
+                case AbstractOp::MASK_OP: return "MASK_OP";
+                case AbstractOp::SLIDE:   return "SLIDE";
+                case AbstractOp::VSETVL:  return "VSETVL";
+                default:                  return "INVALID";
             }
         }
 
@@ -160,16 +158,12 @@ namespace travex::translator {
             };
 
             switch (uop.op) {
-                case AbstractOp::MEM_TO_VWR:
-                case AbstractOp::VWR_TO_MEM:
+                case AbstractOp::LOAD:
+                case AbstractOp::STORE:
                     obj["vreg"] = static_cast<int>(uop.mem.vreg);
                     obj["access_type"] = to_string(uop.mem.access_type);
                     break;
-                case AbstractOp::VRF_TO_VWR:
-                case AbstractOp::VWR_TO_VRF:
-                    obj["vreg"] = static_cast<int>(uop.vrf_vwr.vreg);
-                    break;
-                case AbstractOp::VFU_EXEC:
+                case AbstractOp::EXEC:
                     obj["alu_op"] = to_string(uop.vfu.alu_op);
                     obj["vd"] = static_cast<int>(uop.vfu.vd);
                     obj["vs1"] = static_cast<int>(uop.vfu.vs1);

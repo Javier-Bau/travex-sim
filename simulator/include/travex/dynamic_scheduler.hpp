@@ -27,7 +27,10 @@ namespace travex::simulator {
     /**
      * EvictionPolicy class is not aware of nothing less than the current state
      * of vwrs and the information related to it, e.g. depending on the policy it may
-     * store the least recently use one.
+     * store the least recently used one.
+     * 
+     * See [docs/simulator/dynamic_scheduler.md] for details on eviction policies 
+     * and how responsibilities are divided with DynamicScheduler.
      */
     class EvictionPolicy {
     protected:
