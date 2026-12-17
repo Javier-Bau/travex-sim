@@ -82,8 +82,8 @@ Todas las operaciones que generen una máscara en v0.t tendrán este registro as
 | ----------- | ---------- |
 | `TYPE`      | `DENSITY`  |
 
-- **`TYPE` (8 bits):** Identificador `REC_MEM_ADDR` (`0x04`).    
-- **`DENSITY` (24 bits):** Densidad de máscara generada por la instrucción. El rango va de 0...0x003FFF, es decir, 14 bits (para poder representar la densidad exactamente para vl <= 16384)
+- **`TYPE` (8 bits):** Identificador `REC_MASK` (`0x05`).    
+- **`DENSITY` (24 bits):** Densidad de máscara generada por la instrucción. El rango va de 0...0x004000, es decir, 15 bits (para poder representar la densidad exactamente para vl <= 16384)
 
 ## 255. `REC_EOF` (12 bytes — 3 palabras de 32 bits)
 

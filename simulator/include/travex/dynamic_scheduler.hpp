@@ -1,10 +1,12 @@
 #pragma once
 #include "travex/bb_types.hpp"
 #include "travex/isa_uops.hpp"
+#include "travex/config.hpp"
 #include <cstdint>
 #include <memory>
 #include <vector>
 #include <stdexcept>
+#include <string>
 
 namespace travex::simulator {
 
@@ -16,104 +18,93 @@ namespace travex::simulator {
         bool   pinned = false;  // 1 if the eviction Policy is not able to evict it
     };
 
-    struct AllocationResult {
-        int8_t vwr_idx;           // Index of the vwr where the vreg was allocated
-        bool    hit;              // 1 if the vreg was actually in one of the vwr
-        bool    evicted;          // 1 if one vwr was evicted to allocate the vreg
-        int8_t  evicted_vreg;     // Architectural register idx evicted
-        bool    writeback_needed; // 1 if the vreg evicted needs to be written in the SPM/VRF
-    };
-
     /**
      * EvictionPolicy class is not aware of nothing less than the current state
-     * of vwrs and the information related to it, e.g. depending on the policy it may
-     * store the least recently used one.
+     * of vwrs (which one was used last, etc.). However, it is not aware of the 
+     * actual vreg stored in each vwr, it only knows the index of the vreg in the vwr.
      * 
-     * See [docs/simulator/dynamic_scheduler.md] for details on eviction policies 
+     * It'll held responsabilities of deciding which vwr to evict when needed, given
+     * enough information.
+     * 
+     * See [docs/simulator/DynamicScheduler.md] for details on eviction policies 
      * and how responsibilities are divided with DynamicScheduler.
      */
     class EvictionPolicy {
     protected:
-        std::vector<VwrSlot> vwrs; // Current state of the vwrs
+        size_t num_vwrs;
     public:
-        EvictionPolicy(int8_t k) {
-            if (k <= 0) 
+        explicit EvictionPolicy(size_t num_vwrs) : num_vwrs(num_vwrs) {
+            if (num_vwrs == 0) {
                 throw std::invalid_argument("Number of vwrs must be positive");
-            
-            vwrs.assign(static_cast<size_t>(k), VwrSlot{});
-        };
+            }
+        }
         virtual ~EvictionPolicy() = default;
 
         /**
-         * It tries to allocate one specific vreg into one vwr and if necessary it
-         * will evict one vwr. 
-         * 
-         * It is important that whenever we are about to write in a vreg, even though
-         * it may be already allocated in a vwr, we NEED to call this function to update the 
-         * state of the eviction policy.
+         * Whenever we access a vreg in a vwr we need to tell the eviction policy, so 
+         * it can update its internal state to select the correct vwr to evict when
+         * needed.
          */
-        virtual AllocationResult allocate(int8_t vreg, bool is_write) = 0;
+        virtual void on_access(int8_t vwr_idx, bool is_insert) = 0;
         
         /** 
-         * It tries to evict one specific vwr. It may not be possible depending on the policy. 
-         * Returns the index of the evicted vwr, or -1 if no vwr was evicted.
+         * Whenever we need to evict one specific vwr we need to tell the eviction policy.
          */
-        virtual int8_t evict(int8_t vreg) = 0;
+        virtual void on_evict(int8_t vwr_idx) = 0;
 
-        /** It tries to set one specific vreg as pinned, so it cannot be evicted by the policy. */
-        void pin(int8_t vreg){
-            for (auto &slot : vwrs) {
-                if (slot.vreg == vreg) {
-                    slot.pinned = true;
-                    return;
-                }
-            }
-            throw std::invalid_argument("vreg not found");
-        }
+        /**
+         * It returns the index of the vwr that should be evicted according to the eviction policy.
+         * (If the policy eviction is OPT, it'll use the next_use_dist to decide which one to evict).
+         */
+        virtual int8_t select_victim(const std::vector<VwrSlot>& vwrs,
+                                 const std::vector<int8_t>& candidates) = 0;
 
-        /** It tries to set one specific vreg as not pinned, so it can be evicted by the policy. */
-        void unpin(int8_t vreg){
-            for (auto &slot : vwrs) {
-                if (slot.vreg == vreg) {
-                    slot.pinned = false;
-                    return;
-                }
-            }
-            throw std::invalid_argument("vreg not found");
-        }
+        /**
+         * Returns true if the eviction policy needs lookahead information to make decisions.
+         */
+        virtual bool needs_lookahead() const { return false; };
 
-        /** It finds the VWR index of a specific vreg in the vwrs. */
-        int8_t find(int8_t vreg) const {
-            for (size_t i = 0; i < vwrs.size(); ++i) {
-                if (vwrs[i].vreg == vreg) {
-                    return static_cast<int8_t>(i);
-                }
-            }
-            return -1; // Not found
-        }
+        /**
+         * To not have to pass the next_use_dist every time we call select_victim, even though
+         * not every EvictionPolicy needs it, we would have a method to set it when needed. Thus,
+         * the eviction policy would be the one that decides if the scheduling is "Optimal" or
+         * not.         * 
+         * 
+         * next_use_dist is a vector of distances to the next use of each vreg in the vwrs. If a 
+         * vreg is not going to be used again (in a given context), its distance would be set to
+         * -1, being possible for the eviction policy to decide to evict it.
+         */
+        virtual void set_next_use_dist(const std::vector<int32_t>&) {};
     };
 
     /**
-     * DynamicScheduler class is not aware of the current state of vwrs, it may be ablo only
-     * to know if a vreg is in a vwr and to tell the EvictionPolicy to pin it, as for operating
-     * with it.
+     * DynamicScheduler class is aware of the current state of vwrs, it may be able to
+     * know if a vreg is in a vwr but it'll let the eviction policy decide which one to 
+     * evict when needed (giving needed information to the policy). 
+     * 
+     * However, it is also able to decide to evict one specific vwr.
      */
     class DynamicScheduler {
     protected:
         uint8_t sg;                         // Shuffler Granularity. 0-> 8bits, 1-> 16bits, 2-> 32 bits, 3-> 64bits
         std::unique_ptr<EvictionPolicy> ep; // Eviction policy.
+        std::vector<VwrSlot> vwrs;          // Current state of the vwrs.
 
     public:
-        DynamicScheduler(uint8_t sg, std::unique_ptr<EvictionPolicy> policy) : sg(sg), ep(std::move(policy)) {
+        DynamicScheduler(uint8_t sg, std::unique_ptr<EvictionPolicy> policy, size_t k) : sg(sg), ep(std::move(policy)) {
             if (!ep) {
                 throw std::invalid_argument("EvictionPolicy cannot be null");
             }
+            if (k <= 0) {
+                throw std::invalid_argument("Number of vwrs must be positive");
+            }
+            vwrs.assign(k, VwrSlot());
         }
         virtual ~DynamicScheduler() = default;
 
         virtual std::vector<ConcreteUop> schedule(const DecodedBasicBlock &bb, const DynRegs &uops) = 0;
     };
 
-    std::unique_ptr<EvictionPolicy> create_eviction_policy(const std::string& policy_name, int8_t num_vwrs);
+    std::unique_ptr<EvictionPolicy> create_eviction_policy(const std::string& policy_name, size_t num_vwrs);
     std::unique_ptr<DynamicScheduler> create_scheduler(const SimConfig& cfg); 
 }

@@ -50,32 +50,48 @@
 ![[Screenshot_20261127_125842_Samsung Notes (1).jpg]]
 
 # Ejemplo traducción abstracta pathfinder
+## KERNEL Pathfinder:
+```
+-- BB #3115
+vsetvli a5, a5, e32, m1, ta, ma
+-- Código escalar
+vle32.v v1, (a3)
+-- Código escalar
+-- BB #3116
+vslide1up.vx v4,v1,t1
+vle32.v v2,(a1)
+vslide1down.vx v3,v1,a2
+vmin.vv v1,v1,v4
+vmin.vv v1,v1,v3
+vadd.vv v1,v2,v1
+vse32.v v1,(a3)
 
-* `vle32.v`
-MEM_TO_VWR vx, unit
-VWR_TO_VRF vx
+```
 
-* `vmin.vv`
-VRF_TO_VWR vx
-VRF_TO_VWR vy
-VFU_EXEC OP_MIN, vz, vx, vy, NULL
-VWR_TO_VRF vz
+## Traducción propuesta:
+```
+VSETVLI
+-- vle32.v v1, (a3)
+LOAD 65, unit
 
-* `vsetvl`
-VSETVL
+-- vslide1up.vx v4,v1,t1
+SLIDE SLIDE_UP 68, 65, 1
 
-* `vslide1up.vx`
-SLIDE SLIDE_UP,  vz, vx, 1
+-- vle32.v v2,(a1)
+LOAD 66, unit
 
-* `vslide1down.vx`
-SLIDE SLIDE_DOWN,  vz, vx, 1
+-- vslide1down.vx v3,v1,a2
+SLIDE SLIDE_DOWN 67, 65, 1
 
-* `vadd.vv`
-VRF_TO_VWR     vy
-VRF_TO_VWR     vx
-VFU_EXEC OP_ADD, vz, vx, vy, NULL
-VWR_TO_VRF     vz
+-- vmin.vv v1,v1,v4
+EXEC OP_MIN, 65, 65, 68
 
-* `vse32.v`
-VRF_TO_VWR vz
-VWR_TO_MEM vz, unit
+-- vmin.vv v1,v1,v3
+EXEC OP_MIN, 65, 65, 67
+
+-- vadd.vv v1,v2,v1 
+EXEC OP_ADD, 65, 66, 65
+
+-- vse32.v v1,(a3)
+STORE 65, unit
+```

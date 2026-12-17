@@ -79,19 +79,30 @@ namespace travex {
         REC_HEADER,
         REC_BB_EXEC,
         REC_VTYPE,
-        REC_MEM_ADDR,
-        REC_EOF
+        REC_SCALAR,
+        REC_MASK,
+        REC_EOF = 255
     };
 
     struct DynReg {
         DynRegType type = DynRegType::INVALID;
         union {
-            struct { int32_t bb_id; } bb_exec;
-            struct { uint16_t vl_b; int16_t vtype; } vtype;
-            /** vl_b is the vector length in bytes when vl != VLMAX (0x7FFF) in that case.
-             *  On the other hand, vtype is the encoded vtype value (just 9 least significant bits). */
-            struct { // TODO
-                } mem_addr;
+            struct {
+                uint32_t magic;
+                uint8_t  version;
+                uint16_t vlen_bits;
+                uint8_t  elen_bits;
+                uint8_t  cpu_id;
+                uint16_t init_vtype;
+                uint32_t session_id;
+            } header;
+            struct { uint32_t bb_id; } bb_exec;
+            /** vl_b is the vector length in bytes when vl != VLMAX (0x7FFF in that case).
+             *  vtype is the encoded 9-bit vtype value. */
+            struct { uint16_t vl_b; uint16_t vtype; } vtype;
+            struct { uint32_t insn_idx; uint64_t value; } scalar;
+            struct { uint32_t density; } mask;
+            struct { uint64_t total_bb_execs; } eof;
         };
     };
 
