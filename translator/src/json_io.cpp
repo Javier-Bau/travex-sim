@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -52,38 +53,38 @@ namespace travex::translator {
         /** Validators/wrappers for json11 */
 
         /** ctx: Context string for error reporting. */
-        const json11::Json& require_key(const json11::Json& obj, const std::string& key, const std::string& ctx) {
+        const json11::Json& require_key(const json11::Json& obj, std::string_view key, std::string_view ctx) {
             if (!obj.is_object()) {
-                throw std::runtime_error("[JSON_IO] Se esperaba un objeto JSON en " + ctx);
+                throw std::runtime_error("[JSON_IO] Se esperaba un objeto JSON en " + std::string(ctx));
             }
             const auto& items = obj.object_items();
-            auto it = items.find(key);
+            auto it = items.find(std::string(key));
             if (it == items.end()) {
-                throw std::runtime_error("[JSON_IO] Falta la clave '" + key + "' en " + ctx);
+                throw std::runtime_error("[JSON_IO] Falta la clave '" + std::string(key) + "' en " + std::string(ctx));
             }
             return it->second;
         }
 
-        std::string require_string(const json11::Json& obj, const std::string& key, const std::string& ctx) {
+        std::string require_string(const json11::Json& obj, std::string_view key, std::string_view ctx) {
             const auto& val = require_key(obj, key, ctx);
             if (!val.is_string()) {
-                throw std::runtime_error("[JSON_IO] '" + key + "' debe ser string en " + ctx);
+                throw std::runtime_error("[JSON_IO] '" + std::string(key) + "' debe ser string en " + std::string(ctx));
             }
             return val.string_value();
         }
 
-        uint64_t require_uint(const json11::Json& obj, const std::string& key, const std::string& ctx) {
+        uint64_t require_uint(const json11::Json& obj, std::string_view key, std::string_view ctx) {
             const auto& val = require_key(obj, key, ctx);
             if (!val.is_number() || val.number_value() < 0) {
-                throw std::runtime_error("[JSON_IO] '" + key + "' debe ser un entero positivo en " + ctx);
+                throw std::runtime_error("[JSON_IO] '" + std::string(key) + "' debe ser un entero positivo en " + std::string(ctx));
             }
             return static_cast<uint64_t>(val.number_value());
         }
 
-        const std::vector<json11::Json>& require_array(const json11::Json& obj, const std::string& key, const std::string& ctx) {
+        const std::vector<json11::Json>& require_array(const json11::Json& obj, std::string_view key, std::string_view ctx) {
             const auto& val = require_key(obj, key, ctx);
             if (!val.is_array()) {
-                throw std::runtime_error("[JSON_IO] '" + key + "' debe ser un array en " + ctx);
+                throw std::runtime_error("[JSON_IO] '" + std::string(key) + "' debe ser un array en " + std::string(ctx));
             }
             return val.array_items();
         }
@@ -255,7 +256,7 @@ namespace travex::translator {
             const std::string metrics_ctx = bb_ctx + ".metrics";
 
             // If the number of vector instructions == 0, then we wont have to convert it to uops.
-            bb.has_vector = require_uint(require_key(metrics_obj, "instructions", bb_ctx), "vector", bb_ctx) > 0;
+            bb.has_vector = require_uint(require_key(metrics_obj, "instructions", metrics_ctx), "vector", metrics_ctx) > 0;
             
             bb.pc_start = std::stoull(require_string(pc_obj, "start", pc_ctx), nullptr, 16);
 
