@@ -10,7 +10,7 @@ Diseño y responsabilidades del planificador dinámico en `simulator/`.
 
 ## 2. Jerarquía y configuración
 - **Clase base abstracta (`DynamicScheduler`)**: encapsula la lógica interna detrás de una interfaz mínima.
-- **Parámetros comunes (`config.yaml`)**: tamaño de ventana, granularidad en Shuffler, nº de VWR, política de expropiación, mecanismo de tratamiento de LMUL (**FUTURO**) y flag dirty_aware.
+- **Parámetros comunes (`config.json`)**: tamaño de ventana, granularidad en Shuffler, nº de VWR, política de expropiación, mecanismo de tratamiento de LMUL (**FUTURO**) y flag dirty_aware.
 - **Políticas de expropiación (`EvictionPolicy`)**: interfaz separada (p. ej. `FIFO`, `LRU`) para desacoplar la selección de víctimas de VWR del algoritmo de planificación. Funciones abstractas: 
 * `on_access(vwr_idx, is_insert)`
 * `on_evict(vwr_idx)`
@@ -30,7 +30,7 @@ Todos los planificadores tendrán wb cuando se expulse el vwr, no preventivament
 - **`InOrder`**: Mantiene el orden estricto de las instrucciones, pero aplica las optimizaciones locales que no alteran el flujo.
 - **`O3`**: Construye el grafo de dependencias sobre la ventana deslizante y aplica las mismas optimizaciones de movimiento que InOrder, pero además reordena instrucciones independientes según la estrategia configurada por flags.
 
-## Parametros de optimización en `config.yaml` (Revisado a 17-12-2026)
+## Parametros de optimización en `config.json` (Revisado a 17-12-2026)
 * window_size: 1, o N (se miran las próximas N AbstractUops, tanto para el eviction como para el DAG de O3).
 * priority_mode (solo aplica a O3, **POR REVISAR EN MÁS DETALLE EN EL HITO 3**):
     * MEMORY_FIRST (adelanta LOADs / MEM_TO_VWR para ocultar latencia L2).

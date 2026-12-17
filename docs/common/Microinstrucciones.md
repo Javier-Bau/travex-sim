@@ -20,7 +20,7 @@
 	- Mover un vreg a RX
 	- Escribir en VWR desde memoria directamente. (Y su contrario).
 	- Mantener un registro en VWR y hacer WB de otros para liberar huecos.
-- Se tiene que poder elegir la política de remplazo etc en `config.yaml` y **NO** se encarga de avanzar un reloj global o contabilizar nada. Eso lo delega en TimingSimulator.
+- Se tiene que poder elegir la política de remplazo etc en `config.json` y **NO** se encarga de avanzar un reloj global o contabilizar nada. Eso lo delega en TimingSimulator.
 - **TimingSImulator:** Simula la ejecución ciclo a ciclo de las instrucciones, respentando dependencias, conflictos estructurales y acumulando las métricas necesarias para la evaluación.
 
 # MicroInstrucciones (modificado a 15-12-2026):

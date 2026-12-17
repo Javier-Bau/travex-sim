@@ -70,8 +70,42 @@ namespace travex {
     };
 
     
+    // Concrete Tile Shuffler modes (used in ConcreteUop)
+    enum class TileShufflerMode : uint8_t {
+        INVALID = 0,
+        BYPASS,
+        SHIFT_UP,
+        SHIFT_DOWN,
+        TILE_FIRST,
+        REPEAT_PREFIX
+    };
+
+    enum class VfuOperandKind : uint8_t {
+        NONE = 0,
+        VWR,
+        REG
+    };
+
+    struct VfuOperand {
+        VfuOperandKind kind = VfuOperandKind::NONE;
+        int8_t idx = -1;
+    };
+
     struct ConcreteUop {
-        // TODO
+        ConcreteOp op = ConcreteOp::INVALID;
+        bool is_masked = false;
+        uint16_t mask_density = 0; // Popcount / density from REC_MASK (0..16384)
+
+        union {
+            struct { int8_t vreg; int8_t vwr_idx; MemAccessType access_type; } mem;
+            struct { int8_t vreg; int8_t vwr_idx; TileShufflerMode mode; uint8_t payload; } vrf_to_vwr;
+            struct { int8_t vreg; int8_t vwr_idx; } vwr_to_vrf;
+            struct { int8_t vwr_idx; int8_t reg_id; uint8_t offset; } vwr_to_reg;
+            struct { int8_t reg_id; int8_t vwr_idx; } reg_to_vwr;
+            struct { int8_t src_vwr; int8_t dst_vwr; TileShufflerMode mode; uint8_t payload; } vwr_to_vwr;
+            struct { AluOp alu_op; VfuOperand dst, src1, src2, src3; } vfu;
+            // VSETVL and MASK_OP have no extra attributes for now.
+        };
     };
 
     enum class DynRegType : uint8_t {

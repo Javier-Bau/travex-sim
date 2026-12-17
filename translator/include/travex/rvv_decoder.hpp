@@ -18,7 +18,7 @@ namespace travex::translator {
     }; // Future distinction for the kind field.
     */
 
-    static const std::unordered_map<std::string_view, OpMetadata> RVV_OP_TABLE = {
+    inline const std::unordered_map<std::string_view, OpMetadata> RVV_OP_TABLE = {
         {"vadd",       {InstFamily::ARITH,  AluOp::OP_ADD,              0}},
         {"vsub",       {InstFamily::ARITH,  AluOp::OP_SUB,              0}},
         {"vmin",       {InstFamily::ARITH,  AluOp::OP_MIN,              0}},
@@ -30,8 +30,8 @@ namespace travex::translator {
         {"vse16",      {InstFamily::STORE,  MemAccessType::UNIT_STRIDE, 16}},
         {"vse32",      {InstFamily::STORE,  MemAccessType::UNIT_STRIDE, 32}},
         {"vse64",      {InstFamily::STORE,  MemAccessType::UNIT_STRIDE, 64}},
-        {"vslide1up",  {InstFamily::SLIDE,  ShufflerMode::SLIDE_UP,     1}},
-        {"vslide1down",{InstFamily::SLIDE,  ShufflerMode::SLIDE_DOWN,   1}},
+        {"vslide1up",  {InstFamily::SLIDE,  ShufflerMode::SLIDE_DOWN,   1}},
+        {"vslide1down",{InstFamily::SLIDE,  ShufflerMode::SLIDE_UP,     1}},
         {"vsetvl",     {InstFamily::VSETVL, std::monostate{},           0}},
         {"vsetvli",    {InstFamily::VSETVL, std::monostate{},           0}},
         {"vsetivli",   {InstFamily::VSETVL, std::monostate{},           0}}

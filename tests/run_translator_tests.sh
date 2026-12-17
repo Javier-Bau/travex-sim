@@ -107,8 +107,8 @@ expected = [
     {"type": "uop", "op": "EXEC", "is_masked": False, "alu_op": "OP_ADD", "vd": 67, "vs1": 65, "vs2": 66},
     {"type": "uop", "op": "EXEC", "is_masked": False, "alu_op": "OP_SUB", "vd": 68, "vs1": 67, "vs2": -1},
     {"type": "uop", "op": "EXEC", "is_masked": False, "alu_op": "OP_MIN", "vd": 69, "vs1": 68, "vs2": -1},
-    {"type": "uop", "op": "SLIDE", "is_masked": False, "mode": "SLIDE_UP", "vd": 70, "vs": 69, "offset": 1},
-    {"type": "uop", "op": "SLIDE", "is_masked": False, "mode": "SLIDE_DOWN", "vd": 71, "vs": 70, "offset": 1},
+    {"type": "uop", "op": "SLIDE", "is_masked": False, "mode": "SLIDE_DOWN", "vd": 70, "vs": 69, "offset": 1},
+    {"type": "uop", "op": "SLIDE", "is_masked": False, "mode": "SLIDE_UP", "vd": 71, "vs": 70, "offset": 1},
     {"type": "uop", "op": "STORE", "is_masked": False, "vreg": 71, "access_type": "UNIT_STRIDE"},
 ]
 assert uops == expected, f"Synthetic mismatch:\nGot:      {uops}\nExpected: {expected}"

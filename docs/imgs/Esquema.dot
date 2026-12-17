@@ -45,7 +45,7 @@ digraph Esquema {
     ];
     translated2 [label="translated"];
     output      [label="output"];
-    config      [label=<<b>config.yaml</b><br/><font point-size="10" color="#555555">HW, política de planificación, latencias</font>>];
+    config      [label=<<b>config.json</b><br/><font point-size="10" color="#555555">HW, política de planificación, latencias</font>>];
 
     // Bloque Simulador: TraceStreamer -> Planificador -> (µInst Concretas) -> TimingSimulator
     subgraph cluster_simulador {
@@ -89,7 +89,7 @@ digraph Esquema {
     translated2 -> trace_streamer;
     simulador -> output;
 
-    // config.yaml apunta al bloque Simulador completo (posicionado encima de Planificador)
+    // config.json apunta al bloque Simulador completo (posicionado encima de Planificador)
     trace_streamer -> config [style=invis];
     config -> planificador [lhead=cluster_simulador, constraint=false];
 

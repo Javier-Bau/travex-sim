@@ -18,7 +18,7 @@ Guía rápida de contexto, arquitectura y convenciones para trabajar en este rep
 ## 2. Reglas de arquitectura (no romper)
 - **`translator/`**: 100% agnóstico de los parámetros microarquitectónicos (`K`, nº de VWRs, políticas de reemplazo, latencias).
 - **`TraceStreamer`**: Empaqueta entradas dinámicas con el flujo estático sin reordenar ni optimizar.
-- **`DynamicScheduler`**: Materializa `AbstractUop` → `ConcreteUop` según `config.yaml` y el estado dinámico. **Nunca** avanza el reloj global ni contabiliza ciclos.
+- **`DynamicScheduler`**: Materializa `AbstractUop` → `ConcreteUop` según `config.json` y el estado dinámico. **Nunca** avanza el reloj global ni contabiliza ciclos.
 - **`TimingSimulator`**: Avanza el reloj ciclo a ciclo, respeta dependencias y conflictos estructurales, y acumula métricas (`stats.json`).
 - **Numeración de registros (RAVE)**: `0–31` GPR, `32–63` FPR, `64–95` VRF (`VREG_OFFSET = 64`).
 
