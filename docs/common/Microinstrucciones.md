@@ -34,14 +34,17 @@
 - MASK_OP (Sin definir por el momento)
 
 **Concretas:**
-- MEM_TO_VWR (dest_vreg, dest_vwr, tipo_acceso)
-- VWR_TO_MEM (src_vreg, src_vwr, tipo_acceso)
-- VRF_TO_VWR (src_vreg, dest_vwr, dist)
-- VWR_TO_VRF (src_vwr, dst_vreg, dist)
+- MEM_TO_VWR (dest_vreg, dest_vwr, tipo_acceso, masked, densidad)
+- VWR_TO_MEM (src_vreg, src_vwr, tipo_acceso, masked, densidad)
+- VRF_TO_VWR (src_vreg, dest_vwr, masked, densidad, mode, payload) 
+    * Mode: BYPASS, SHIFT_UP, SHIFT_DOWN, TILE_FIRST, REPEAT_PREFIX;
+    * payload: Para TILE_FIRST,REPEAT_PREFIX, payload E {1,2,4,8,16,32}. Para SHIFT_UP, SHIFT_DOWN, payload E {0...32}. Para BYPASS payload es innecesario.
+    * Densidad únicamente para cuando sew == granularity y masked.
+- VWR_TO_VRF (src_vwr, dst_vreg)
 - VWR_TO_REG (src_vwr, dst_reg, offset)
-- REG_TO_VWR (src_reg, dst_vwr)
-- VWR_TO_VWR (src_vwr, dst_vwr, dist)
-- VFU_EXEC (op, dst, src1, src2, src3) -> tanto src como dst pueden ser vwr o reg_id. El hecho de tomar vwr\[i-1\] etc viene definido por la OP y el estado dinámico en si.
+- REG_TO_VWR (src_reg, dst_vwr, masked, densidad)
+- VWR_TO_VWR (src_vwr, dst_vwr, masked, densidad, mode, payload) 
+- VFU_EXEC (op, dst, src1, src2, src3, masked, densidad) -> tanto src como dst pueden ser vwr o reg_id. El hecho de tomar vwr\[i-1\] etc viene definido por la OP y el estado dinámico en si.
 - VSETVL
 - MASK_OP
 
@@ -75,13 +78,13 @@ VSETVLI
 LOAD 65, unit
 
 -- vslide1up.vx v4,v1,t1
-SLIDE SLIDE_UP 68, 65, 1
+SLIDE SLIDE_DOWN 68, 65, 1
 
 -- vle32.v v2,(a1)
 LOAD 66, unit
 
 -- vslide1down.vx v3,v1,a2
-SLIDE SLIDE_DOWN 67, 65, 1
+SLIDE SLIDE_UP 67, 65, 1
 
 -- vmin.vv v1,v1,v4
 EXEC OP_MIN, 65, 65, 68
