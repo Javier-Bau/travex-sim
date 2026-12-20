@@ -19,7 +19,7 @@ PF_IN="$SCRIPT_DIR/pathfinder/rave_bb_analysis.json"
 PF_REF="$SCRIPT_DIR/pathfinder/rave_bb_translated.json"
 PF_OUT="$TMP_DIR/pathfinder_out.json"
 
-"$TRANSLATOR" "$PF_IN" "$PF_OUT"
+"$TRANSLATOR" -i "$PF_IN" -o "$PF_OUT" --dump-json
 
 python3 - "$PF_OUT" "$PF_REF" << 'EOF'
 import json
@@ -49,12 +49,18 @@ for n in out_data["nodes"]:
 print("[PASS] Pathfinder regression test (BB #3115, BB #3116, and all LOAD/STORE vregs >= 64)")
 EOF
 
+# 1b. Pathfinder binary (BBTB) validation test
+PF_BIN="$TMP_DIR/pathfinder_out.bin"
+"$TRANSLATOR" -i "$PF_IN" -o "$PF_BIN"
+python3 "$ROOT_DIR/utils/inspect_bbtb.py" "$PF_BIN" --valid
+
 # 2. Synthetic unit tests (.vv, .vx, .vi, slides, load/store, vsetvli, scalar BB)
 SYN_IN="$TMP_DIR/synthetic_in.json"
 SYN_OUT="$TMP_DIR/synthetic_out.json"
 
 cat << 'EOF' > "$SYN_IN"
 {
+  "session_id": 1,
   "binary": "synthetic_test",
   "nodes": [
     {
@@ -84,7 +90,7 @@ cat << 'EOF' > "$SYN_IN"
 }
 EOF
 
-"$TRANSLATOR" "$SYN_IN" "$SYN_OUT"
+"$TRANSLATOR" -i "$SYN_IN" -o "$SYN_OUT" --dump-json
 
 python3 - "$SYN_OUT" << 'EOF'
 import json

@@ -7,7 +7,7 @@
 
 namespace travex::translator {
 
-    RaveAnalysis load_rave_analysis(const std::string& path);
+    void load_rave_analysis(const std::string& path, RaveAnalysis &analysis);
     int dump_translated_bb(const DecodedBasicBlock& bb, const std::string& output_file);
     int dump_translated_analysis(const std::string& binary,
                                  const std::vector<DecodedBasicBlock>& bbs,

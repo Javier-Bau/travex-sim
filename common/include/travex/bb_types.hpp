@@ -23,6 +23,7 @@ namespace travex {
 
     struct RaveAnalysis {
         std::string binary;
+        uint32_t session_id = 0;
         uint32_t total_unique_bbs = 0;
         std::vector<BasicBlock> nodes;
     };
@@ -52,5 +53,8 @@ namespace travex {
         std::variant<std::monostate, AluOp, ShufflerMode, MemAccessType> op;
         uint32_t param = 0; // EEW for loads/stores, offset for slides, etc.
     };
+
+    inline constexpr uint32_t BBTB_MAGIC   = 0x42544242; // "BBTB" in little-endian
+    inline constexpr uint32_t BBTB_VERSION = 1;
 
 };

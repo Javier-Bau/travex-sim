@@ -54,7 +54,7 @@ Se emite para cada `vsetvl*`.
 - **`TYPE` (8 bits):** Identificador `REC_VTYPE` (`0x03`).
 - **`VL_B` (15 bits):** Identifica el vl en bytes actual cuando es distinto que VLMAX (0x7FFF en ese caso). Como VLEN <= 16384 (bits), LMUL = 8 y 2^15 == 32768 (elementos), se podrán representar todos los casos.
 - **`VTYPE` (9 bits):** Valor bajo del CSR `vtype` (`vlmul[2:0]`, `vsew[5:3]`, `vta[6]`, `vma[7]`, y bit `vill`).
-    
+Optimización a valorar.
 
 ## 4. `REC_SCALAR` (12 bytes)
 
@@ -83,7 +83,7 @@ Todas las operaciones que generen una máscara en v0.t tendrán este registro as
 | `TYPE`      | `DENSITY`  |
 
 - **`TYPE` (8 bits):** Identificador `REC_MASK` (`0x05`).    
-- **`DENSITY` (24 bits):** Densidad de máscara generada por la instrucción. El rango va de 0...0x004000, es decir, 15 bits (para poder representar la densidad exactamente para vl <= 16384)
+- **`DENSITY` (24 bits):** Realmente se guarda el número de 1s, con vl luego se puede sacar la densidad o el número de 0s etc...
 
 ## 255. `REC_EOF` (12 bytes — 3 palabras de 32 bits)
 

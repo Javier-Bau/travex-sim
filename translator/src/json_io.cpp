@@ -227,17 +227,16 @@ namespace travex::translator {
 
     } // namespace
     
-    RaveAnalysis load_rave_analysis(const std::string& path) {
-
-        std::string content = read_file(path);
-        std::string err;
+    void load_rave_analysis(const std::string& path, RaveAnalysis &analysis) {
+        std::string content, err;
+        content = read_file(path);
 
         json11::Json root = json11::Json::parse(content, err);
         if (!err.empty()) {
             throw std::runtime_error("[JSON_IO] Error de sintaxis JSON: " + err);
         }
 
-        RaveAnalysis analysis;
+        analysis.session_id = static_cast<uint32_t>(require_uint(root, "session_id", "root"));
         analysis.binary = require_string(root, "binary", "root");
 
         const auto& nodes_json = require_array(root, "nodes", "root");
@@ -293,8 +292,6 @@ namespace travex::translator {
 
             analysis.nodes.push_back(std::move(bb));
         }
-
-        return analysis;
     }
 
     int dump_translated_bb(const DecodedBasicBlock& bb, const std::string& output_file) {
