@@ -114,7 +114,6 @@ namespace travex {
             struct { int8_t vwr_idx; int8_t reg_id; uint8_t offset; } vwr_to_reg;
             struct { int8_t reg_id; int8_t vwr_idx; } reg_to_vwr;
             struct { int8_t src_vwr; int8_t dst_vwr; TileShufflerMode mode; uint8_t payload; } vwr_to_vwr;
-            // El uso o no del data packer viene implicito en la alu_op? o quizás ponerlo como bool.
             struct { AluOp alu_op; VfuOperand dst, src1, src2, src3; } vau; 
             struct { FormatterOp alu_op; VfuOperand dst; } formatter; 
             // VSETVL and MASK_OP have no extra attributes for now.
