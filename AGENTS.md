@@ -10,7 +10,7 @@ Guía rápida de contexto, arquitectura y convenciones para trabajar en este rep
 - `tests/`: Casos de prueba y validación (p. ej. `tests/pathfinder/`).
 - `docs/`: Documentación de diseño y planificación:
   - `docs/common/Microinstrucciones.md`: Floorplan, restricciones HW y definición de µOps abstractas/concretas.
-  - `docs/common/ObjetivosSimulador.md`: Objetivos DSE, métricas y contención de recursos a modelar.
+  - `docs/simulator/ObjetivosSimulador.md`: Objetivos DSE, métricas y contención de recursos a modelar.
   - `docs/common/PlanTrabajo.md`: Hitos de desarrollo.
   - `docs/simulator/DynamicScheduler.md`: Diseño y responsabilidades del planificador dinámico.
   - `docs/AIUsage.md`: Política de uso de IA en el TFG.
