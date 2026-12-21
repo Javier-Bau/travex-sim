@@ -45,6 +45,7 @@
 - REG_TO_VWR (src_reg, dst_vwr, masked, densidad)
 - VWR_TO_VWR (src_vwr, dst_vwr, masked, densidad, mode, payload) 
 - VFU_EXEC (op, dst, src1, src2, src3, masked, densidad) -> tanto src como dst pueden ser vwr o reg_id. El hecho de tomar vwr\[i-1\] etc viene definido por la OP y el estado dinámico en si.
+- FORMATTER_EXEC (op, dst) -> En función de la op lee unos registros u otro, lo necesita saber TimingSimulator, pero como es algo fijo no lo pasamos como argumento de la uop.
 - VSETVL
 - MASK_OP
 

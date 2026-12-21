@@ -26,6 +26,7 @@ namespace travex {
         VWR_TO_REG,      // VWR -> REG
         REG_TO_VWR,      // REG -> VWR
         VFU_EXEC,        // VFU operation
+        FORMATTER_EXEC,  // FORMATTER operation
         MASK_OP,         // Mask unit operation
         VSETVL           // VSETVL
         // Slide would not be a concrete op, as it is implemented in the VFU or in the Shuffler, depending on the dynamic context.
@@ -39,12 +40,22 @@ namespace travex {
         BROADCAST
     };
 
-    // Internal VFU operation
+    // Internal VAU operation
     enum class AluOp : uint8_t {
         INVALID = 0,
-        OP_ADD, OP_SUB, OP_MIN, OP_MAX, OP_AND, OP_OR, OP_XOR,
-        OP_MUL, OP_MACC,
-        OP_REM, OP_DIV
+        // Add/SUB unit
+        OP_ADD, OP_SUB, OP_MIN, OP_MAX,
+        // SHIFTER segmented
+        OP_SHIFT
+    };
+
+    // Internal FORMATTER operation
+    enum class FormatterOp : uint8_t {
+        INVALID = 0,
+        PASS, ZIP_PRODUCT,
+        EXTEND, NARROW,
+        ALIGN_BYTES,
+        MERGE_ELEMENT
     };
 
     // Memory access type
@@ -69,7 +80,6 @@ namespace travex {
             // We ain't modeling mask ops for the moment.
         };
     };
-
     
     // Concrete Tile Shuffler modes (used in ConcreteUop)
     enum class TileShufflerMode : uint8_t {
@@ -98,13 +108,15 @@ namespace travex {
         uint16_t mask_density = 0; // Popcount / density from REC_MASK (0..16384)
 
         union {
-            struct { int8_t vreg; int8_t vwr_idx; MemAccessType access_type; } mem;
+            struct { int8_t vreg; int8_t vwr_idx; MemAccessType access_type; } mem; // Store & load.
             struct { int8_t vreg; int8_t vwr_idx; TileShufflerMode mode; uint8_t payload; } vrf_to_vwr;
             struct { int8_t vreg; int8_t vwr_idx; } vwr_to_vrf;
             struct { int8_t vwr_idx; int8_t reg_id; uint8_t offset; } vwr_to_reg;
             struct { int8_t reg_id; int8_t vwr_idx; } reg_to_vwr;
             struct { int8_t src_vwr; int8_t dst_vwr; TileShufflerMode mode; uint8_t payload; } vwr_to_vwr;
-            struct { AluOp alu_op; VfuOperand dst, src1, src2, src3; } vfu;
+            // El uso o no del data packer viene implicito en la alu_op? o quizás ponerlo como bool.
+            struct { AluOp alu_op; VfuOperand dst, src1, src2, src3; } vau; 
+            struct { FormatterOp alu_op; VfuOperand dst; } formatter; 
             // VSETVL and MASK_OP have no extra attributes for now.
         };
     };

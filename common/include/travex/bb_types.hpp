@@ -34,7 +34,6 @@ namespace travex {
         std::vector<BasicBlock> nodes;
     };
 
-
     // Copying scalar blocks in O(1)
     using ScalarBlock = std::vector<RaveInstruction>;
     using MixedBlock  = std::vector<std::variant<RaveInstruction, AbstractUop>>;

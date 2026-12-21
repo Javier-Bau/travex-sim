@@ -91,9 +91,9 @@ Se escribe al cerrar el hilo en `plugin_exit`. Permite al simulador verificar qu
 
 **W1:**
 
-|[31:24]|[23:0]|
-|---|---|
-|`TYPE`|`RESERVED`|
+| [31:24] | [23:0]     |
+| ------- | ---------- |
+| `TYPE`  | `RESERVED` |
 **W2,3:**
 
 |[63:0] _(2 palabras de 32 bits)_|

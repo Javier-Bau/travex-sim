@@ -103,18 +103,12 @@ namespace travex::translator {
 
         const char* to_string(AluOp op) {
             switch (op) {
-                case AluOp::OP_ADD:  return "OP_ADD";
-                case AluOp::OP_SUB:  return "OP_SUB";
-                case AluOp::OP_MIN:  return "OP_MIN";
-                case AluOp::OP_MAX:  return "OP_MAX";
-                case AluOp::OP_AND:  return "OP_AND";
-                case AluOp::OP_OR:   return "OP_OR";
-                case AluOp::OP_XOR:  return "OP_XOR";
-                case AluOp::OP_MUL:  return "OP_MUL";
-                case AluOp::OP_MACC: return "OP_MACC";
-                case AluOp::OP_REM:  return "OP_REM";
-                case AluOp::OP_DIV:  return "OP_DIV";
-                default:             return "INVALID";
+                case AluOp::OP_ADD:   return "OP_ADD";
+                case AluOp::OP_SUB:   return "OP_SUB";
+                case AluOp::OP_MIN:   return "OP_MIN";
+                case AluOp::OP_MAX:   return "OP_MAX";
+                case AluOp::OP_SHIFT: return "OP_SHIFT";
+                default:              return "INVALID";
             }
         }
 
