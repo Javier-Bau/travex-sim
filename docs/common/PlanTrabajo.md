@@ -34,3 +34,9 @@ Se plantea añadir la opción "Dirty-Aware" para que se priorice expulsar los qu
         * Memory First: Trata de adelantar las instrucciones de memoria lo máximo posible, reservando un VWR para su insercción. **Propuestas a estudiar:** 
             * Mecanismo tipo reservar un único VWR a todas los loads y que cuando lleguen hacemos VWR_TO_VWR o incluso guardarlo en el VRF después? -> Sería importante garantizar que solo nos puede llegar una instrucción por ciclo, para que nos de tiempo a hacer time-multiplexing de los loads, quizás un buffer a la entrada?
             * Tratamos de todas las operaciones de arith que pasen por los VWR de paso unicamente? tipo que VWR esté integramente reservado para alojar instrucciones de memoria?
+
+# HITO 4
+
+## Resumen
+
+¿Concurrencia entre Streamer, DynamicScheduler y TimingSimulator?

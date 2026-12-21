@@ -10,8 +10,6 @@
 
 namespace travex::simulator {
 
-    using DynRegs = std::vector<DynReg>;
-
     struct VwrSlot {
         int8_t vreg = -1;       // Architectural register idx
         bool   dirty = false;   // 1 if modified

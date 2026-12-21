@@ -34,7 +34,7 @@ Registro único al inicio del fichero (`offset 0x00`). Permite validar la integr
 | **W3**      | `0x0C`     | `[31:0]`  | `SESSION_ID` | Identificador único (32 bits) compartido con `bb.json`, para evitar faults en simulación por bb.json erróneo.   |
 ## 2. `REC_BB_EXEC` (4 bytes)
 
-Marca el inicio de la ejecución dinámica de un bloque básico. Todos los eventos auxiliares que aparezcan a continuación pertenecen a este bloque hasta el siguiente `REC_BB_EXEC`.
+Marca el cierre y envío de la ejecución dinámica de un bloque básico. Todos los eventos auxiliares (`REC_VTYPE`, `REC_SCALAR`, `REC_MASK`) que aparezcan **inmediatamente antes** pertenecen a este bloque básico.
 
 | **[31:24]** | **[23:0]** |
 | ----------- | ---------- |

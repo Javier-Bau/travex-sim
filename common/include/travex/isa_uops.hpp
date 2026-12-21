@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 
 namespace travex {
 
@@ -139,5 +140,7 @@ namespace travex {
             struct { uint64_t total_bb_execs; } eof;
         };
     };
+
+    using DynRegs = std::vector<DynReg>;
 
 } // namespace travex
