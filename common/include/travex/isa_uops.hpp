@@ -137,7 +137,6 @@ namespace travex {
             struct { uint16_t vl_b; uint16_t vtype; } vtype;
             struct { uint32_t insn_idx; uint64_t value; } scalar;
             struct { uint32_t density; } mask;
-            struct { uint64_t total_bb_execs; } eof;
         };
     };
 
