@@ -122,7 +122,7 @@ namespace travex::simulator {
          * VWR_TO_REG + FORMATTER_EXEC when masked merge is required) using the
          * already-assigned VWR indices, without performing any allocation or moves.
          */
-        std::vector<ConcreteUop> emit_exec(const AbstractUop& uop, VfuOperand dst,
+        std::vector<ConcreteUop> emit_exec(const AbstractUop& uop, const AluOp& alu_op, VfuOperand dst,
                                             VfuOperand dst_old, VfuOperand src1, VfuOperand src2,
                                             std::vector<ConcreteUop>& out);
 
@@ -142,7 +142,7 @@ namespace travex::simulator {
         }
         virtual ~DynamicScheduler() = default;
 
-        virtual std::vector<ConcreteUop> schedule(const DecodedBasicBlock &bb, const DynRegs &uops) = 0;
+        virtual std::vector<ConcreteUop> schedule(const DecodedBasicBlock &bb, const DynRegs &regs) = 0;
     };
 
     std::unique_ptr<EvictionPolicy> create_eviction_policy(const std::string& policy_name, size_t num_vwrs);

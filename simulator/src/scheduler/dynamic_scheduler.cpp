@@ -1,3 +1,13 @@
+/**
+ * TODO: mask_op, shift instructions (up/down...)
+ * TODO: take into account reg as vreg may be onto a reg instead of a vwr
+ * TODO: Maybe keep each scheduler in an only file.
+ * TODO: 3 vs on emit_exec?
+ * TODO: quit vd_old? but we would have to warrant that vd is at least on a VWR.
+ * TODO: curr_reg->vtype.vl_b == 0x7FFF. Check whether this stayed like that onto the frontend.
+ */
+
+
 #include "travex/dynamic_scheduler.hpp"
 #include "travex/isa_uops.hpp"
 #include "travex/bb_types.hpp"
@@ -13,14 +23,18 @@ namespace travex::simulator {
             return -1;
         }
 
-
         class SimpleScheduler : public DynamicScheduler {
             public:
                 SimpleScheduler(std::unique_ptr<EvictionPolicy> policy, SimConfig cfg)
                     : DynamicScheduler(std::move(policy), cfg) {}
 
-                std::vector<ConcreteUop> schedule(const DecodedBasicBlock &bb, const DynRegs &uops) override {
+                std::vector<ConcreteUop> schedule(const DecodedBasicBlock &bb, const DynRegs &regs) override {
+
                     std::vector<ConcreteUop> result;
+                    // Dynamic records are in program order (REC_SCALAR records are also ordered among themselves).
+                    const DynReg* curr_reg = regs.data(); 
+                    const DynReg* dyn_end = curr_reg + regs.size(); 
+
                     // If the basic block has no vector instructions, we can skip scheduling and return an empty vector.
                     if(!bb.has_vector)
                         return result;
@@ -75,7 +89,7 @@ namespace travex::simulator {
                                         allocate_vwr(uop->vfu.vd, true, is_merge, result)
                                     };
 
-                                    emit_exec(*uop, d, d, s1, s2, result);
+                                    emit_exec(*uop, uop->vfu.alu_op, d, d, s1, s2, result);
 
                                     // Update vwrs
                                     if(uop->vfu.vs1 != -1) vwrs[static_cast<size_t>(s1.idx)].pinned = false;
@@ -91,7 +105,21 @@ namespace travex::simulator {
                                      * SEW >= SG, which is handled by the VFU. 
                                      */
                                     if(vpu_status.sew() < static_cast<uint16_t>(vpu_status.sg)) {
-                                        // TODO: do this.
+                                        VfuOperand vs = {
+                                            VfuOperandKind::VWR,
+                                            allocate_vwr(uop->slide.vs, false, true, result)
+                                        };
+                                        vwrs[static_cast<size_t>(vs.idx)].pinned = true;
+
+                                        VfuOperand vd = {
+                                            VfuOperandKind::VWR,
+                                            allocate_vwr(uop->slide.vd, true, uop->is_masked, result)
+                                        };
+                                        VfuOperand none = {VfuOperandKind::NONE, -1};
+                                        emit_exec(*uop, AluOp::OP_SHIFT, vd, vd, vs, none, result);
+
+                                        vwrs[static_cast<size_t>(vs.idx)].pinned = false;
+
                                     } else {
                                         TileShufflerMode mode;
                                         switch (uop->slide.mode)
@@ -127,7 +155,18 @@ namespace travex::simulator {
                                     break;
                                 } 
                                 case AbstractOp::VSETVL:
-                                    // TODO: update vpu_status.
+                                    if(curr_reg >= dyn_end)
+                                        throw std::runtime_error("[DynamicScheduler] Vtype register not found.");
+                                    if(curr_reg->type != DynRegType::REC_VTYPE) 
+                                        throw std::runtime_error("[DynamicScheduler] Vtype register received out of order.");
+
+                                    vpu_status.vtype = curr_reg->vtype.vtype & 0x1FF;
+                                    vpu_status.vl = (curr_reg->vtype.vl_b << 3) / vpu_status.sew();
+
+                                    concrete_uop.op = ConcreteOp::VSETVL; 
+                                    result.push_back(concrete_uop);
+
+                                    ++curr_reg;
                                     break;
                                 default:
                                     throw std::invalid_argument("Unknown abstract uop operation");
@@ -165,7 +204,7 @@ namespace travex::simulator {
      * the shuffler, which is not modeled in this function. 
      */          
     int8_t DynamicScheduler::allocate_vwr(int8_t vreg, bool is_write, bool fetch_from_vrf,
-                                        std::vector<ConcreteUop>& out, bool* was_hit = nullptr) {
+                                        std::vector<ConcreteUop>& out, bool* was_hit) {
         /**
          * Check if vreg is already resident in a VWR, as in that case we don't 
          * need to evict or fetch it.
@@ -254,14 +293,14 @@ namespace travex::simulator {
      * VWR/reg indices are already assigned. Thus letting the decission
      * of allocation and moves to the scheduler, as it should be.
      */
-    std::vector<ConcreteUop> DynamicScheduler::emit_exec(const AbstractUop& uop, VfuOperand dst,
+    std::vector<ConcreteUop> DynamicScheduler::emit_exec(const AbstractUop& uop, const AluOp& alu_op, VfuOperand dst,
                                             VfuOperand dst_old, VfuOperand src1, VfuOperand src2,
                                             std::vector<ConcreteUop>& out) {
 
         VfuOperand none = {VfuOperandKind::NONE, -1};
 
         const uint16_t density = uop.is_masked ? static_cast<uint16_t>(vpu_status.density) : 0;
-        // Could we arrive at the case when vl != vl_when_density? I mean, IRL. How do we handle that?
+        // TODO: Could we arrive at the case when vl != vl_when_density? I mean, IRL. How do we handle that?
 
         /** 
          * When the operation is masked and the SEW is equal or greater than the shuffler granularity, 
@@ -292,7 +331,7 @@ namespace travex::simulator {
             exec.is_masked = uop.is_masked;
             exec.mask_density = density;
             // We move it to R2
-            exec.vau = {uop.vfu.alu_op, {VfuOperandKind::REG, 1}, src1, src2, none}; 
+            exec.vau = {alu_op, {VfuOperandKind::REG, 1}, src1, src2, none}; 
             out.push_back(exec);
 
             if(dst_old.kind == VfuOperandKind::REG) {
@@ -324,7 +363,7 @@ namespace travex::simulator {
             exec.op = ConcreteOp::VFU_EXEC;
             exec.is_masked = uop.is_masked;
             exec.mask_density = density;
-            exec.vau = {uop.vfu.alu_op, dst, src1, src2, none};
+            exec.vau = {alu_op, dst, src1, src2, none};
             out.push_back(exec);
         }
 

@@ -41,6 +41,7 @@ namespace travex {
         BROADCAST
     };
 
+    // TODO: Shift Up / down?
     // Internal VAU operation
     enum class AluOp : uint8_t {
         INVALID = 0,

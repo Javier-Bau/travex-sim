@@ -1,3 +1,3 @@
 VWR: 0...i-1
-VRF: 0...31 (We'll have to check if AbstractUop actually has this notation or 64...95) 
+VRF: 64...95. Thus we would be able to distinguish correctly among different kind of registers (fp,scalar...)
 REG: 0...3
