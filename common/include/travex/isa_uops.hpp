@@ -25,6 +25,7 @@ namespace travex {
         VWR_TO_VWR,      // VWR -> VWR
         VWR_TO_REG,      // VWR -> REG
         REG_TO_VWR,      // REG -> VWR
+        REG_TO_REG,      // REG -> REG (the only moves allowed are: R1 -> RX; R2, R3 -> R4, R2, R3 and R4 -> R2, R3)
         VFU_EXEC,        // VFU operation
         FORMATTER_EXEC,  // FORMATTER operation
         MASK_OP,         // Mask unit operation
@@ -114,6 +115,7 @@ namespace travex {
             struct { int8_t vwr_idx; int8_t reg_id; uint8_t offset; } vwr_to_reg;
             struct { int8_t reg_id; int8_t vwr_idx; } reg_to_vwr;
             struct { int8_t src_vwr; int8_t dst_vwr; TileShufflerMode mode; uint8_t payload; } vwr_to_vwr;
+            struct { int8_t src_reg; int8_t dst_reg; } reg_to_reg;
             struct { AluOp alu_op; VfuOperand dst, src1, src2, src3; } vau; 
             struct { FormatterOp alu_op; VfuOperand dst; } formatter; 
             // VSETVL and MASK_OP have no extra attributes for now.

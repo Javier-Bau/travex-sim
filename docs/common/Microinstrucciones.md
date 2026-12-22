@@ -29,7 +29,8 @@
 - LOAD (dest_vreg, tipo_acceso, masked)
 - STORE (src_vreg, tipo_acceso, masked)
 - EXEC (op, dst, src1, src2, src3, masked)
-- SLIDE (modo, vd, vsrc, offset, masked)
+- SLIDE (modo, vd, vsrc, offset, masked)ç
+- ¿MOVE? TODO: NO TENIDO EN CUENTA AÚN
 - VSETVL
 - MASK_OP (Sin definir por el momento)
 
@@ -43,6 +44,7 @@
 - VWR_TO_VRF (src_vwr, dst_vreg)
 - VWR_TO_REG (src_vwr, dst_reg, offset)
 - REG_TO_VWR (src_reg, dst_vwr, masked, densidad)
+- REG_TO_REG (src_reg, dst_reg) -> We would be able to reach only some regs from some other ones. This move implies bypass on every component of the VFU involved into this movement.
 - VWR_TO_VWR (src_vwr, dst_vwr, masked, densidad, mode, payload) 
 - VFU_EXEC (op, dst, src1, src2, src3, masked, densidad) -> tanto src como dst pueden ser vwr o reg_id. El hecho de tomar vwr\[i-1\] etc viene definido por la OP y el estado dinámico en si.
 - FORMATTER_EXEC (op, dst) -> En función de la op lee unos registros u otro, lo necesita saber TimingSimulator, pero como es algo fijo no lo pasamos como argumento de la uop.

@@ -52,10 +52,11 @@ namespace travex::simulator {
 
         /**
          * It returns the index of the vwr that should be evicted according to the eviction policy.
-         * (If the policy eviction is OPT, it'll use the next_use_dist to decide which one to evict).
+         * (If the policy eviction is OPT, it'll use the next_use_dist to decide which one to evict).ç
+         * 
+         * It'll return -1 in case of error.
          */
-        virtual int8_t select_victim(const std::vector<VwrSlot>& vwrs,
-                                 const std::vector<int8_t>& candidates) = 0;
+        virtual int8_t select_victim(const std::vector<int8_t>& candidates) = 0;
 
         /**
          * Returns true if the eviction policy needs lookahead information to make decisions.
@@ -75,6 +76,23 @@ namespace travex::simulator {
         virtual void set_next_use_dist(const std::vector<int32_t>&) {};
     };
 
+    typedef struct {
+        int32_t vlen_bits = 0;       // Current vector length in bits
+        int32_t elen_bits = 0;       // Current element length in bits
+        int32_t vl = 0;              // Current vector length (elems)
+        int32_t vtype = 0x100;       // Current vtype (encoded) (SEW, LMUL, VTA, VMA, VILL) By default, VILL=1
+        int32_t cpu_id = 0;          // Current CPU ID
+        int32_t density = 0;         // Current mask density (popcount)
+        int32_t vl_when_density = 0; // Current vl when density was computed
+        int8_t sg = 64;              // Current shuffler granularity in bits (won't be dinamically changed, at least not currently).
+
+        uint8_t lmul() const { return static_cast<uint8_t>(vtype & 0x7); }  // 0,1,...,7
+        uint16_t sew() const { return static_cast<uint16_t>(8u << ((vtype >> 3) & 0x7)); } // We return directly the SEW in bits.
+        bool vta() const { return (vtype >> 6) & 0x1; }
+        bool vma() const { return (vtype >> 7) & 0x1; }
+        bool vill() const { return (vtype >> 8) & 0x1; }
+    } VPUStatus;
+
     /**
      * DynamicScheduler class is aware of the current state of vwrs, it may be able to
      * know if a vreg is in a vwr but it'll let the eviction policy decide which one to 
@@ -84,19 +102,43 @@ namespace travex::simulator {
      */
     class DynamicScheduler {
     protected:
-        uint8_t sg;                         // Shuffler Granularity. 0-> 8bits, 1-> 16bits, 2-> 32 bits, 3-> 64bits
         std::unique_ptr<EvictionPolicy> ep; // Eviction policy.
         std::vector<VwrSlot> vwrs;          // Current state of the vwrs.
+        /** 
+         * Current status of the VPU (e.g., vlen, vtype, etc.) 
+         * Shuffler granularity is also stored here, as it is a property of the VPU.
+        */
+        VPUStatus vpu_status;
+
+        /**
+         * Ensures `vreg` is present in a VWR, emitting VWR_TO_VRF (on dirty eviction)
+         * and/or VRF_TO_VWR (when `fetch_from_vrf` is true on a miss) into `out`.
+         * Returns the assigned VWR index.
+         */
+        int8_t allocate_vwr(int8_t vreg, bool is_write, bool fetch_from_vrf, std::vector<ConcreteUop>& out, bool* was_hit = nullptr);
+
+        /**
+         * Purely lowers an abstract EXEC uop into ConcreteUops (VFU_EXEC, and
+         * VWR_TO_REG + FORMATTER_EXEC when masked merge is required) using the
+         * already-assigned VWR indices, without performing any allocation or moves.
+         */
+        std::vector<ConcreteUop> emit_exec(const AbstractUop& uop, VfuOperand dst,
+                                            VfuOperand dst_old, VfuOperand src1, VfuOperand src2,
+                                            std::vector<ConcreteUop>& out);
 
     public:
-        DynamicScheduler(uint8_t sg, std::unique_ptr<EvictionPolicy> policy, size_t k) : sg(sg), ep(std::move(policy)) {
+        DynamicScheduler(std::unique_ptr<EvictionPolicy> policy, SimConfig cfg) : ep(std::move(policy)) {
             if (!ep) {
                 throw std::invalid_argument("EvictionPolicy cannot be null");
             }
-            if (k <= 0) {
+            if (cfg.num_vwrs <= 0) {
                 throw std::invalid_argument("Number of vwrs must be positive");
             }
-            vwrs.assign(k, VwrSlot());
+            vwrs.assign(cfg.num_vwrs, VwrSlot());
+
+            vpu_status.vlen_bits = cfg.vlen;
+            vpu_status.elen_bits = cfg.elen;
+            vpu_status.sg = 8 >> (cfg.shuffler_granularity - 1);
         }
         virtual ~DynamicScheduler() = default;
 
