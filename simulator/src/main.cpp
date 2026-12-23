@@ -3,6 +3,7 @@
 #include "travex/dynamic_scheduler.hpp"
 #include "travex/trace_streamer.hpp"
 #include "travex/config.hpp"
+#include "travex/debug.hpp"
 #include <stdio.h>
 #include <getopt.h>
 
@@ -12,7 +13,7 @@ using namespace travex::simulator;
 namespace {
     void print_usage(const char* prog) {
         std::fprintf(stderr,
-                     "Usage: %s -d <input_bin_file> -b <translated_bin_file> [-c <config_file>]\n",
+                     "Usage: %s -d <input_bin_file> -b <translated_bin_file> [-c <config_file>] [--debug]\n",
                      prog);
     }
 }
@@ -21,15 +22,19 @@ int main(int argc, char* argv[]) {
     std::string config_file;
     std::string dyn_file;
     std::string bb_file;
+    int debug_enabled = false;
 
     const option long_opts[] = {
-        {"help", no_argument, nullptr, 'h'},
+        {"debug", no_argument, &debug_enabled, 1},
+        {"help",  no_argument, nullptr, 'h'},
         {nullptr, 0, nullptr, 0}
     };
 
     int opt;
     while ((opt = getopt_long(argc, argv, "d:b:c:h", long_opts, nullptr)) != -1) {
-        switch (opt) {
+        switch (opt) { 
+            case 0: 
+                break;
             case 'd':
                 dyn_file = optarg;
                 break;
@@ -52,6 +57,11 @@ int main(int argc, char* argv[]) {
         print_usage(argv[0]);
         return 1;
     }
+    
+    if (debug_enabled) {
+        debug::set_enabled(true);
+        debug::log("INFO", "Debug mode enabled.\n");
+    }
 
     try {
         // Use default SimConfig until config.json loader is implemented
@@ -67,6 +77,13 @@ int main(int argc, char* argv[]) {
 
         while (streamer.next_block(bb, dyn_regs)) {
             auto concrete_uops = scheduler->schedule(bb, dyn_regs);
+            if (debug::is_enabled()) {
+                if (concrete_uops.size() > 0) {
+                    debug::log("MAIN", "BB id=" + std::to_string(bb.id) +
+                                       " concrete_uops=" + std::to_string(concrete_uops.size()));
+                    debug::print_concrete_uops(concrete_uops);
+                }
+            }
             // TODO: timing_simulator.simulate(concrete_uops);
         }
 

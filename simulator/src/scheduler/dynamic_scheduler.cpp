@@ -12,6 +12,7 @@
 #include <iterator>
 #include <list>
 #include "travex/bb_types.hpp"
+#include "travex/debug.hpp"
 #include <deque>
 
 namespace travex::simulator {
@@ -169,6 +170,14 @@ namespace travex::simulator {
 
                                     concrete_uop.op = ConcreteOp::VSETVL; 
                                     result.push_back(concrete_uop);
+
+                                    if(debug::is_enabled())
+                                        debug::log("DYN_SCHED", "VSETVL: vl=" + std::to_string(vpu_status.vl) +
+                                                ", sew=e" + std::to_string(vpu_status.sew()) +
+                                                ", lmul=" + std::to_string(vpu_status.lmul()) +
+                                                ", vta=" + std::to_string(vpu_status.vta()) +
+                                                ", vma=" + std::to_string(vpu_status.vma()) +
+                                                ", vill=" + std::to_string(vpu_status.vill()));
 
                                     ++curr_reg;
                                     break;

@@ -7,7 +7,7 @@ namespace travex::simulator {
     struct SimConfig {
         // Variables microarquitectónicas
         uint8_t num_vwrs = 3; 
-        uint8_t shuffler_granularity = 3; // 64 bits. 1-> 8 bits, 2-> 16 bits, 3-> 32 bits, 4-> 64 bits
+        uint8_t shuffler_granularity = 2; // 64 bits. 1-> 8 bits, 2-> 16 bits, 3-> 32 bits, 4-> 64 bits
         uint32_t vlen = 16384;
         uint8_t elen = 64;
 
