@@ -1,16 +1,18 @@
 /**
- * TODO: mask_op, shift instructions (up/down...)
+ * TODO: mask_op.
  * TODO: take into account reg as vreg may be onto a reg instead of a vwr
  * TODO: Maybe keep each scheduler in an only file.
  * TODO: 3 vs on emit_exec?
- * TODO: quit vd_old? but we would have to warrant that vd is at least on a VWR.
- * TODO: curr_reg->vtype.vl_b == 0x7FFF. Check whether this stayed like that onto the frontend.
+ * TODO: pros and cons about candidates restriction.
  */
 
 
 #include "travex/dynamic_scheduler.hpp"
 #include "travex/isa_uops.hpp"
+#include <iterator>
+#include <list>
 #include "travex/bb_types.hpp"
+#include <deque>
 
 namespace travex::simulator {
 
@@ -137,6 +139,8 @@ namespace travex::simulator {
 
                                         int8_t src_idx = is_at_vwr(vwrs, uop->slide.vs);
                                         if(src_idx >= 0){ // It is at vwr thus.
+                                            ep->on_access(src_idx, false);
+
                                             vwrs[static_cast<size_t>(src_idx)].pinned = true;
 
                                             int8_t dst_idx = allocate_vwr(uop->slide.vd, true, false, result);
@@ -183,13 +187,50 @@ namespace travex::simulator {
         };
 
         class FifoPolicy : public EvictionPolicy {
+            private:
+                std::list<int8_t> fifo_queue;
+                std::vector<std::list<int8_t>::iterator> vwr_to_queue_pos; // Maps VWR index to its position in the FIFO queue
             public:
                 FifoPolicy(size_t num_vwrs)
-                    : EvictionPolicy(num_vwrs) {}
+                    : EvictionPolicy(num_vwrs),
+                      vwr_to_queue_pos(num_vwrs, fifo_queue.end()) {}
 
-                void on_access(int8_t vwr_idx, bool is_insert) override {}
-                void on_evict(int8_t vwr_idx) override {}
-                int8_t select_victim(const std::vector<int8_t>& candidates) override {}
+                void on_access(int8_t vwr_idx, bool is_insert) override {
+                    if(is_insert) {
+                        size_t idx = static_cast<size_t>(vwr_idx);
+                        /** 
+                         * We need to ensure that the VWR is not already in the queue as it would cause
+                         * an invalid architectural vreg state (if on_evict is not called we would think
+                         * that it has not been evicted and thus has not been written back in the 
+                         * VRF). 
+                         */
+                        if(vwr_to_queue_pos[idx] != fifo_queue.end()) 
+                            throw std::runtime_error("[FifoPolicy] Duplicate VWR insertion without eviction.");
+                        
+                        fifo_queue.push_back(vwr_idx);
+                        vwr_to_queue_pos[idx] = std::prev(fifo_queue.end());
+                    }
+                }
+                void on_evict(int8_t vwr_idx) override {
+                    auto& it = vwr_to_queue_pos[static_cast<size_t>(vwr_idx)];
+                    if(it != fifo_queue.end()) {
+                        fifo_queue.erase(it);
+                        it = fifo_queue.end();
+                    }
+                }
+
+                /** candidates is an ordered vector. */
+                int8_t select_victim(const std::vector<int8_t>& candidates) override {
+                    for(int8_t vwr_idx : fifo_queue) {
+                        for(int8_t candidate : candidates) {
+                            if(vwr_idx == candidate) {
+                                return vwr_idx;
+                            }
+                            if(candidate > vwr_idx) break;
+                        }
+                    }
+                    return -1; // No valid victim found
+                }
         };
     } // namespace
 
@@ -211,7 +252,7 @@ namespace travex::simulator {
          */
         for (size_t i = 0; i < vwrs.size(); ++i) {
             if (vwrs[i].vreg == vreg) {
-                if(was_hit != nullptr) *was_hit = false;
+                if(was_hit != nullptr) *was_hit = true;
                 vwrs[i].dirty |= is_write;
                 ep->on_access(static_cast<int8_t>(i), false);
                 return static_cast<int8_t>(i);
@@ -274,7 +315,7 @@ namespace travex::simulator {
          */
         if (fetch_from_vrf) {
             ConcreteUop fetch_uop{};
-            if(was_hit != nullptr) *was_hit = true;
+            if(was_hit != nullptr) *was_hit = false;
             fetch_uop.op = ConcreteOp::VRF_TO_VWR;
             fetch_uop.vrf_to_vwr = {vreg, target_idx, TileShufflerMode::BYPASS, 0};
             out.push_back(fetch_uop);
@@ -292,6 +333,10 @@ namespace travex::simulator {
      * It doesn't perform any allocation or moves, as it assumes the
      * VWR/reg indices are already assigned. Thus letting the decission
      * of allocation and moves to the scheduler, as it should be.
+     * 
+     * Note: Even when dst_old and dst might be the same operand here,
+     * dst_old is passed separately so we could keep track of the real
+     * dest.
      */
     std::vector<ConcreteUop> DynamicScheduler::emit_exec(const AbstractUop& uop, const AluOp& alu_op, VfuOperand dst,
                                             VfuOperand dst_old, VfuOperand src1, VfuOperand src2,

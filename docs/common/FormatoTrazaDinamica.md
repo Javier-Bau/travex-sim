@@ -52,7 +52,7 @@ Se emite para cada `vsetvl*`.
 | `TYPE`      | `VL_B`     | `VTYPE`   |
 
 - **`TYPE` (8 bits):** Identificador `REC_VTYPE` (`0x03`).
-- **`VL_B` (15 bits):** Identifica el vl en bytes actual cuando es distinto que VLMAX (0x7FFF en ese caso). Como VLEN <= 16384 (bits), LMUL = 8 y 2^15 == 32768 (elementos), se podrán representar todos los casos.
+- **`VL_B` (15 bits):** Identifica el vl en bytes actual. Para el caso de mayor número de elementos: VLEN <= 16384 (bits), LMUL = 8, SEW = 8, necesitaríamos como máximo 16384 y 2^15 == 32768 (elementos). Por ende, se podrán representar todos los casos.
 - **`VTYPE` (9 bits):** Valor bajo del CSR `vtype` (`vlmul[2:0]`, `vsew[5:3]`, `vta[6]`, `vma[7]`, y bit `vill`).
 Optimización a valorar.
 

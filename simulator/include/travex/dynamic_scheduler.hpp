@@ -55,6 +55,9 @@ namespace travex::simulator {
          * (If the policy eviction is OPT, it'll use the next_use_dist to decide which one to evict).ç
          * 
          * It'll return -1 in case of error.
+         * 
+         * Note: Candidates must be ordered by increasing index. It is easy that we would match
+         * this behavior unconsciously, but we should this restriction into account.
          */
         virtual int8_t select_victim(const std::vector<int8_t>& candidates) = 0;
 
@@ -138,7 +141,7 @@ namespace travex::simulator {
 
             vpu_status.vlen_bits = cfg.vlen;
             vpu_status.elen_bits = cfg.elen;
-            vpu_status.sg = 8 >> (cfg.shuffler_granularity - 1);
+            vpu_status.sg = 8 << (cfg.shuffler_granularity);
         }
         virtual ~DynamicScheduler() = default;
 

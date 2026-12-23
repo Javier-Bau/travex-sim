@@ -146,8 +146,12 @@ namespace travex {
                 uint32_t session_id;
             } header;
             struct { uint32_t bb_id; } bb_exec;
-            /** vl_b is the vector length in bytes when vl != VLMAX (0x7FFF in that case).
-             *  vtype is the encoded 9-bit vtype value. */
+            /**
+             * vl_b is the vector length in bytes (15 bits).
+             * vtype is the encoded 9-bit vtype value. 
+             * 
+             * vill: vtype[8] == 1
+             */
             struct { uint16_t vl_b; uint16_t vtype; } vtype;
             struct { uint32_t insn_idx; uint64_t value; } scalar;
             struct { uint32_t density; } mask;
