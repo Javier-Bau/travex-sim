@@ -26,18 +26,18 @@ namespace travex::simulator {
         uint32_t vrf_wp           = 1;
 
         // Latencias base para Hito 1
-        uint32_t load          = 20;
-        uint32_t store         = 20;
-        uint32_t sram_R        = 1;
-        uint32_t sram_W        = 1;
-        uint32_t VWR_TO_VRF    = 1;
-        uint32_t VRF_TO_VWR    = 1;
-        uint32_t VWR_TO_VWR    = 1; // Incluye paso por el VWR
-        uint32_t VWR_TO_REG    = 1;
-        uint32_t REG_TO_VWR    = 1;
-        uint32_t REG_TO_REG    = 1;
-        uint32_t VFU_arith     = 1;
-        uint32_t VFU_formatter = 1; // Extra cycle
+        uint32_t load            = 20;
+        uint32_t store           = 20;
+        uint32_t sram_R          = 1;
+        uint32_t sram_W          = 1;
+        uint32_t shuffler        = 1; // Incluye latencia de shuffler y movimiento hasta VWR
+        uint32_t VWR_TO_SHUFFLER = 1; // Latencia de movimiento desde VWR hasta shuffler 
+        uint32_t VWR_TO_VRF      = 1; // Latencia de movimiento desde VWR hasta VRF (bypass en shuffler así que no hay latencia extra) 
+        uint32_t VWR_TO_REG      = 1;
+        uint32_t REG_TO_VWR      = 1;
+        uint32_t REG_TO_REG      = 1;
+        uint32_t VFU_arith       = 1;
+        uint32_t VFU_formatter   = 1; // Extra cycle
         /** 
          * Faltaría modelar instrucciones de máscara, movimientos quizás a registros
          * que no sean el primero (que tengan que pasar por arith), operaciones más

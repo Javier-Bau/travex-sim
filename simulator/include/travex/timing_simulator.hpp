@@ -18,6 +18,12 @@ namespace travex::simulator {
         uint32_t issued_uops = 0;
         uint64_t vau_busy = 0;
         uint64_t formatter_busy = 0;
+        /**
+         * Tracks only the release cycle for the moment (not [start, end) intervals) 
+         * to enforce strict in-order usage of the shuffler without out-of-order slot stealing.
+         * 
+         * We'll think about maybe allowing overlaping usage of the shuffler in the future.
+        */ 
         uint64_t shuffler_busy = 0;
         std::vector<HazardSlot> vwr_busy;
         std::array<HazardSlot, 4> reg_busy{}; // R1..R4
@@ -58,7 +64,7 @@ namespace travex::simulator {
         uint64_t shuffler_busy_cycles = 0;
         uint64_t stall_data_cycles = 0;
         uint64_t stall_struct_cycles = 0;
-        uint64_t stall_l2_cycles = 0;
+        uint64_t stall_l2_cycles = 0; // How many cycles an instruction was stalled waiting for a L2 port to get free.
     };
 
     class TimingSimulator {
