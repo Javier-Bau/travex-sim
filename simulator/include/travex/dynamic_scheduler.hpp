@@ -130,7 +130,7 @@ namespace travex::simulator {
                                             std::vector<ConcreteUop>& out);
 
     public:
-        DynamicScheduler(std::unique_ptr<EvictionPolicy> policy, SimConfig cfg) : ep(std::move(policy)) {
+        explicit DynamicScheduler(std::unique_ptr<EvictionPolicy> policy, SimConfig cfg) : ep(std::move(policy)) {
             if (!ep) {
                 throw std::invalid_argument("EvictionPolicy cannot be null");
             }

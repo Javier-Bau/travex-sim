@@ -1,5 +1,6 @@
 #include "json11/json11.hpp"
 #include "travex/bb_types.hpp"
+#include "travex/timing_simulator.hpp"
 #include "travex/dynamic_scheduler.hpp"
 #include "travex/trace_streamer.hpp"
 #include "travex/config.hpp"
@@ -71,6 +72,7 @@ int main(int argc, char* argv[]) {
 
         TraceStreamer streamer(dyn_file, bb_file);
         auto scheduler = create_scheduler(cfg);
+        TimingSimulator timing_simulator(cfg);
 
         DecodedBasicBlock bb;
         DynRegs dyn_regs;
@@ -84,11 +86,13 @@ int main(int argc, char* argv[]) {
                     debug::print_concrete_uops(concrete_uops);
                 }
             }
-            // TODO: timing_simulator.simulate(concrete_uops);
+            timing_simulator.simulate(concrete_uops);
         }
-
-        // TODO: stats = timing_simulator.stats();
-        // Print stats
+        // To make sure all pending operations are completed.
+        timing_simulator.finalize();
+        SimStats stats = timing_simulator.stats();
+        (void) stats; // Para que no salte el warning
+        // TODO: print stats
 
     } catch (const std::exception& e) {
         std::fprintf(stderr, "[ERROR] %s\n", e.what());

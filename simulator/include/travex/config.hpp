@@ -15,13 +15,27 @@ namespace travex::simulator {
         std::string scheduler = "Simple";
         std::string eviction_policy = "FIFO"; 
 
+        // TimingSimulator parameters
+        uint32_t issue_width      = 1;
+        bool     vau_formatter    = true; // True if VAU and formatter can overlap in pipeline
+        uint32_t l2_dead_time     = 1;
+        uint32_t l2_rp            = 1;
+        uint32_t l2_wp            = 1;
+        uint32_t vrf_dead_time    = 1;
+        uint32_t vrf_rp           = 1;
+        uint32_t vrf_wp           = 1;
+
         // Latencias base para Hito 1
         uint32_t load          = 20;
         uint32_t store         = 20;
         uint32_t sram_R        = 1;
         uint32_t sram_W        = 1;
+        uint32_t VWR_TO_VRF    = 1;
+        uint32_t VRF_TO_VWR    = 1;
         uint32_t VWR_TO_VWR    = 1; // Incluye paso por el VWR
         uint32_t VWR_TO_REG    = 1;
+        uint32_t REG_TO_VWR    = 1;
+        uint32_t REG_TO_REG    = 1;
         uint32_t VFU_arith     = 1;
         uint32_t VFU_formatter = 1; // Extra cycle
         /** 
