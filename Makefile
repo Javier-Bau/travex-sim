@@ -13,3 +13,6 @@ simulator:
 clean:
 	$(MAKE) -C translator clean
 	$(MAKE) -C simulator clean
+
+rave:
+	$(MAKE) -C rave-ext all
