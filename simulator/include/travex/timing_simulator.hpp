@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <vector>
+#include <stdexcept>
 
 namespace travex::simulator {
 
@@ -62,8 +63,14 @@ namespace travex::simulator {
         uint64_t vau_busy_cycles = 0;
         uint64_t formatter_busy_cycles = 0;
         uint64_t shuffler_busy_cycles = 0;
+        uint64_t vrf_busy_cycles = 0;
+        
         uint64_t stall_data_cycles = 0;
         uint64_t stall_struct_cycles = 0;
+        uint64_t stall_vrf_cycles = 0; 
+        uint64_t stall_formatter_cycles = 0; 
+        uint64_t stall_vau_cycles = 0; 
+        uint64_t stall_shuffler_cycles = 0;
         uint64_t stall_l2_cycles = 0; // How many cycles an instruction was stalled waiting for a L2 port to get free.
     };
 
@@ -73,11 +80,13 @@ namespace travex::simulator {
         SimStats sim_stats;
     public:
         explicit TimingSimulator(const SimConfig& config) : cfg(config) {
+            if(cfg.vrf_dead_time < cfg.sram_R || cfg.vrf_dead_time < cfg.sram_W) 
+                throw std::runtime_error("[TimingSimulator] VRF dead time must be >= SRAM latencies");
             state.vwr_busy.assign(cfg.num_vwrs, HazardSlot{});
             state.VRF_r_busy.assign(cfg.vrf_rp, 0);
             state.VRF_w_busy.assign(cfg.vrf_wp, 0);
             state.L2_r_busy.assign(cfg.l2_rp, 0);
-            state.L2_w_busy.assign(cfg.l2_wp, 0);
+            state.L2_w_busy.assign(cfg.l2_wp, 0);            
         }
         ~TimingSimulator() = default;
 

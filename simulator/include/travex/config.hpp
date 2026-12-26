@@ -5,13 +5,13 @@
 namespace travex::simulator {
 
     struct SimConfig {
-        // Variables microarquitectónicas
+        // Microarchitectural parameters
         uint8_t num_vwrs = 3; 
         uint8_t shuffler_granularity = 2; // 64 bits. 1-> 8 bits, 2-> 16 bits, 3-> 32 bits, 4-> 64 bits
         uint32_t vlen = 16384;
         uint8_t elen = 64;
 
-        // Variables de modos de simulación
+        // Simulation mode parameters
         std::string scheduler = "Simple";
         std::string eviction_policy = "FIFO"; 
 
@@ -21,20 +21,20 @@ namespace travex::simulator {
         uint32_t l2_dead_time     = 1;
         uint32_t l2_rp            = 1;
         uint32_t l2_wp            = 1;
-        uint32_t vrf_dead_time    = 1;
+        uint32_t vrf_dead_time    = 1;    // Since the request is issued.
         uint32_t vrf_rp           = 1;
         uint32_t vrf_wp           = 1;
 
-        // Latencias base para Hito 1
-        uint32_t load            = 20;
+        // Base latencies for Milestone 1
+        uint32_t load            = 20;    // Includes write latency, i.e., by cycle 20 the VWR can already be read
         uint32_t store           = 20;
         uint32_t sram_R          = 1;
         uint32_t sram_W          = 1;
-        uint32_t shuffler        = 1; // Incluye latencia de shuffler y movimiento hasta VWR
-        uint32_t VWR_TO_SHUFFLER = 1; // Latencia de movimiento desde VWR hasta shuffler 
-        uint32_t VWR_TO_VRF      = 1; // Latencia de movimiento desde VWR hasta VRF (bypass en shuffler así que no hay latencia extra) 
+        uint32_t shuffler        = 1; // Includes shuffler latency and transfer to VWR
+        uint32_t VWR_TO_SHUFFLER = 1; // Transfer latency from VWR to shuffler
+        uint32_t VWR_TO_VRF      = 1; // Transfer latency from VWR to VRF (shuffler bypass, so no extra latency)
         uint32_t VWR_TO_REG      = 1;
-        uint32_t REG_TO_VWR      = 1; // Latencia de movimiento desde REG hasta VWR (sin tener en cuenta la latencia de VAU o formatter que se bypassean)
+        uint32_t REG_TO_VWR      = 1; // Transfer latency from REG to VWR (excluding bypassed VAU or formatter latency)
         uint32_t REG_TO_REG      = 1;
         uint32_t VFU_arith       = 1;
         uint32_t VFU_formatter   = 1; // Extra cycle

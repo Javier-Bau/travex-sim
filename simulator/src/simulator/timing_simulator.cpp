@@ -25,6 +25,19 @@ namespace travex::simulator {
         }
 
         /**
+         * Reserves the earliest port in the given vector of ports.
+         */
+        void reserve_earliest_port(std::vector<uint64_t>& ports, uint64_t busy_until) {
+            auto it = ports.begin();
+            uint64_t earliest = *it;
+            for (auto it = ports.begin(); it != ports.end(); ++it) {
+                if (*it < earliest) 
+                    earliest = *it;                
+            }
+           *it = busy_until;
+        }
+
+        /**
          * Given a vector of available cycle ports, it returns the earliest cycle when one 
          * of the ports will be available.
          */
@@ -43,13 +56,31 @@ namespace travex::simulator {
          * Given the earliest cycle when a uop could be issued, the current cycle and the cycle
          * when a port will or was free, it will update the stall counters in stats accordingly.
          */
-        void record_struct_vs_data_stall(uint64_t earliest_cycle, uint64_t current_cycle, uint64_t port_free, bool is_l2, SimStats& stats) {
+        enum class Structure : uint8_t {
+            NONE = 0,
+            L2_PORT,
+            VRF_PORT,
+            SHUFFLER,
+            VAU,
+            FORMATTER
+        };
+        void record_struct_vs_data_stall(uint64_t earliest_cycle, uint64_t current_cycle, uint64_t port_free, Structure struc, SimStats& stats) {
             if (earliest_cycle <= current_cycle) return; // As it would mean that at the current cycle we can issue the uop.
 
             uint64_t stall = earliest_cycle - current_cycle; // How many cycles we are going to be stalled.
             if (earliest_cycle == port_free) { // That would mean that the stall is due to the port being busy -> structural stall.
                 stats.stall_struct_cycles += stall;
-                if (is_l2) stats.stall_l2_cycles += stall; // If it is not an L2 port, it is a structural stall but not an L2 stall.
+                if (struc == Structure::L2_PORT) {
+                    stats.stall_l2_cycles += stall;
+                } else if(struc == Structure::VRF_PORT) {
+                    stats.stall_vrf_cycles += stall;
+                } else if(struc == Structure::SHUFFLER) {
+                    stats.stall_shuffler_cycles += stall;
+                } else if(struc == Structure::VAU) {
+                    stats.stall_vau_cycles += stall;
+                } else if(struc == Structure::FORMATTER) {
+                    stats.stall_formatter_cycles += stall;
+                }
             } else {  // Due to RAW/WAR/WAW hazards.
                 stats.stall_data_cycles += stall;
             }
@@ -105,7 +136,7 @@ namespace travex::simulator {
                     uint64_t vwr_busy = (vwr_free > cfg.load) ? (vwr_free - cfg.load) : 0;
 
                     earliest_cycle = std::max(l2_r_free, vwr_busy);
-                    record_struct_vs_data_stall(earliest_cycle, state.cycle, l2_r_free, true, stats);
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, l2_r_free, Structure::L2_PORT, stats);
                     break;
                 }
                 case ConcreteOp::VWR_TO_MEM: {
@@ -115,7 +146,7 @@ namespace travex::simulator {
                     uint64_t vwr_busy = state.vwr_busy[static_cast<size_t>(uop.mem.vwr_idx)].ready_cycle;
 
                     earliest_cycle = std::max(l2_w_free, vwr_busy);
-                    record_struct_vs_data_stall(earliest_cycle, state.cycle, l2_w_free, true, stats);
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, l2_w_free, Structure::L2_PORT, stats);
                     break;
                 } 
                 case ConcreteOp::VRF_TO_VWR: {
@@ -134,7 +165,7 @@ namespace travex::simulator {
                     uint64_t structural_hzrd = std::max(vrf_r_free, shuffler_busy);
 
                     earliest_cycle = std::max(structural_hzrd, vwr_busy);
-                    record_struct_vs_data_stall(earliest_cycle, state.cycle, structural_hzrd, false, stats);
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, structural_hzrd, Structure::VRF_PORT, stats);
                     break;
                 }
                 case ConcreteOp::VWR_TO_VRF: {
@@ -151,7 +182,7 @@ namespace travex::simulator {
                     uint64_t vwr_busy = src_vwr.ready_cycle; 
 
                     earliest_cycle = std::max(vrf_w_free, vwr_busy);
-                    record_struct_vs_data_stall(earliest_cycle, state.cycle, vrf_w_free, false, stats);
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, vrf_w_free, Structure::VRF_PORT, stats);
                     break;
 
                 }
@@ -180,7 +211,7 @@ namespace travex::simulator {
 
                     earliest_cycle = std::max(vwr_busy, shuffler_busy);
                     
-                    record_struct_vs_data_stall(earliest_cycle, state.cycle, shuffler_busy, false, stats);
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, shuffler_busy, Structure::SHUFFLER, stats);
                     break;
                 }
                 case ConcreteOp::VWR_TO_REG:{   
@@ -209,7 +240,7 @@ namespace travex::simulator {
                         uint64_t vau_bypassable = vau_busy > cfg.VWR_TO_REG ? (vau_busy - cfg.VWR_TO_REG) : 0;
 
                         earliest_cycle = std::max(vwr_busy, vau_bypassable);
-                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_bypassable, false, stats);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_bypassable, Structure::VAU, stats);
                     }
                     break;
                 }
@@ -241,14 +272,14 @@ namespace travex::simulator {
 
                         uint64_t formatter_busy = effective_formatter_busy(state, cfg);
                         earliest_cycle = std::max(vwr_busy, formatter_busy);
-                        record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, false, stats);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, Structure::FORMATTER, stats);
                     } else {
                         /** R1 */
                         uint64_t vwr_busy = std::max(src_readable, dst_writable);
 
                         uint64_t vau_busy = effective_vau_busy(state, cfg);
                         earliest_cycle = std::max(vwr_busy, vau_busy);
-                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, false, stats);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, Structure::VAU, stats);
                     }
 
                     break;
@@ -281,14 +312,14 @@ namespace travex::simulator {
 
                         uint64_t formatter_busy = effective_formatter_busy(state, cfg);
                         earliest_cycle = std::max(vwr_busy, formatter_busy);
-                        record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, false, stats);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, Structure::FORMATTER, stats);
                     } else {
                         /** R1, R4 */
                         uint64_t vwr_busy = std::max(src_readable, dst_writable);
 
                         uint64_t vau_busy = effective_vau_busy(state, cfg);
                         earliest_cycle = std::max(vwr_busy, vau_busy);
-                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, false, stats);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, Structure::VAU, stats);
                     }
                     break;
                 }
@@ -318,7 +349,7 @@ namespace travex::simulator {
                     uint64_t vau_busy = effective_vau_busy(state, cfg);
                     earliest_cycle = std::max(vwr_busy, vau_busy);
 
-                    record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, false, stats);
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, Structure::VAU, stats);
                     break;
                 }                
                 case ConcreteOp::FORMATTER_EXEC: {
@@ -345,7 +376,7 @@ namespace travex::simulator {
                     uint64_t formatter_busy = effective_formatter_busy(state, cfg);
                     earliest_cycle = std::max(vwr_busy, formatter_busy);
 
-                    record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, false, stats);
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, Structure::FORMATTER, stats);
                     break;
                 }
                 /** 
@@ -365,8 +396,67 @@ namespace travex::simulator {
 
         /** Issues a uop in the current cycle. It will update the state and stats accordingly. */
         void issue_uop(const ConcreteUop& uop, SimState& state, SimStats& stats, const SimConfig& cfg) {
-            // TODO
-            (void) uop; (void) state; (void) stats; (void) cfg; // Para que no salte el warning
+            (void) stats; // Para que no salte el warning
+
+            switch (uop.op) {
+                case ConcreteOp::MEM_TO_VWR: {
+                    uint64_t vwr_idx = static_cast<int64_t>(uop.mem.vwr_idx);
+                    state.vwr_busy[vwr_idx].ready_cycle = state.cycle + cfg.load;
+                    reserve_earliest_port(state.L2_r_busy, state.cycle + cfg.l2_dead_time);
+
+                    break;
+                }
+                case ConcreteOp::VWR_TO_MEM: {
+                    uint64_t vwr_idx = static_cast<int64_t>(uop.mem.vwr_idx);
+                    state.vwr_busy[vwr_idx].last_read_cycle = std::max(state.vwr_busy[vwr_idx].last_read_cycle, state.cycle + 1);
+                    reserve_earliest_port(state.L2_w_busy, state.cycle + cfg.l2_dead_time);
+
+                    break;
+                }
+                case ConcreteOp::VRF_TO_VWR:{
+                    uint64_t vwr_idx = static_cast<int64_t>(uop.vrf_to_vwr.vwr_idx);
+                    state.vwr_busy[vwr_idx].ready_cycle = state.cycle + cfg.sram_R + cfg.shuffler;
+                    state.shuffler_busy = state.cycle + cfg.sram_R + cfg.shuffler;
+                    switch(uop.vrf_to_vwr.mode) {
+                        case TileShufflerMode::BYPASS: stats.shuffler_bypass++; break;
+                        case TileShufflerMode::SHIFT_UP: stats.shuffler_shift_up++; break;
+                        case TileShufflerMode::SHIFT_DOWN: stats.shuffler_shift_down++; break;
+                        case TileShufflerMode::TILE_FIRST: stats.shuffler_tile_first++; break;
+                        case TileShufflerMode::REPEAT_PREFIX: stats.shuffler_repeat_prefix++; break;
+                        default:
+                            throw std::runtime_error("[TimingSimulator] Unknown TileShufflerMode");
+                    }
+
+                    stats.vrf_busy_cycles += std::max(cfg.sram_R, cfg.vrf_dead_time);
+                    stats.shuffler_busy_cycles += cfg.shuffler;
+
+                    reserve_earliest_port(state.VRF_r_busy, state.cycle + cfg.vrf_dead_time);
+                    break;
+                }
+                case ConcreteOp::VWR_TO_VRF: {
+                    uint64_t vwr_idx = static_cast<int64_t>(uop.vwr_to_vrf.vwr_idx);
+                    state.vwr_busy[vwr_idx].last_read_cycle = std::max(state.vwr_busy[vwr_idx].last_read_cycle, state.cycle + 1);
+
+                    stats.vrf_busy_cycles += std::max(cfg.sram_W, cfg.vrf_dead_time);
+
+                    reserve_earliest_port(state.VRF_w_busy, state.cycle + cfg.vrf_dead_time + cfg.VWR_TO_VRF);
+                    break;
+                }
+                // TODO: Implement the rest of the concrete ops.
+                case ConcreteOp::VWR_TO_VWR:{
+                    
+                    break;
+                }
+                case ConcreteOp::VWR_TO_REG: break;
+                case ConcreteOp::REG_TO_VWR: break;
+                case ConcreteOp::REG_TO_REG: break;
+                case ConcreteOp::VFU_EXEC: break;
+                case ConcreteOp::FORMATTER_EXEC: break;
+                case ConcreteOp::MASK_OP: break;
+                case ConcreteOp::VSETVL: break;
+                default:
+                    throw std::runtime_error("Unknown concrete op");
+            }
         }
     }
 

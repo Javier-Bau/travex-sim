@@ -21,7 +21,7 @@ Al completar este hito se dispondrá de un flujo funcional de extremo a extremo 
 
 * Por otro lado, se habrán implementado como mínimo los modelos de eviction: LRU, MRU, FIFO y LFU. Se realizarán tests con pathfinder.
 
-* En cuanto al timing simulator, se planeará overlapping en el uso del shuffler, es decir, que si el shuffler va a ser usado en los ciclos 10 y 11 y una instrucción lo quiere usar en el ciclo 9 se le permita hacerlo. Para ello hay que modificar estructuras dentro del timing simulator (se me ocurre usar bitmask desde ciclo actual con 64 ciclos hacia adelante).
+* En cuanto al timing simulator, se planeará overlapping en el uso de las estructuras, es decir, que si el shuffler va a ser usado en los ciclos 10 y 11 y una instrucción lo quiere usar en el ciclo 9 se le permita hacerlo. Para ello hay que modificar estructuras dentro del timing simulator (se me ocurre usar bitmask desde ciclo actual con 64 ciclos hacia adelante).
 
 * Por último, en cuanto a DynamicScheduler, se contará con el planificador Simple ya implementado en el `HITO 1`, y se implementarán los planificadores: 
     * InOrder: Mantiene el orden estricto de las instrucciones, pero aplica las optimizaciones locales que no alteran el flujo, como por ejemplo, vmv -> VWR_TO_VWR, movimientos a REG para cuando se vaya a utilizar mucho ese vreg...
