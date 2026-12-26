@@ -67,7 +67,6 @@ namespace travex::debug {
     inline const char* to_string(FormatterOp op) {
         switch (op) {
             case FormatterOp::INVALID:       return "INVALID";
-            case FormatterOp::PASS:          return "PASS";
             case FormatterOp::ZIP_PRODUCT:   return "ZIP_PRODUCT";
             case FormatterOp::EXTEND:        return "EXTEND";
             case FormatterOp::NARROW:        return "NARROW";

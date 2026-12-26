@@ -55,6 +55,35 @@ namespace travex::simulator {
             }
         }
 
+        /** Given a VfuOperand and the current SimState, it will return the corresponding HazardSlot. */
+        HazardSlot get_operand_slot(const VfuOperand& op, const SimState& state) {
+            switch (op.kind) {
+                case VfuOperandKind::VWR:  return state.vwr_busy[static_cast<size_t>(op.idx)];
+                case VfuOperandKind::REG:  return state.reg_busy[static_cast<size_t>(op.idx)];
+                case VfuOperandKind::NONE: return HazardSlot{};
+                default: throw std::runtime_error("[TimingSimulator] Unknown VfuOperandKind");
+            }
+        }
+
+        /** 
+         * Returns the effective busy cycle for the formatter, taking into
+         * account whether it can overlap with the VAU or not.
+         */
+        uint64_t effective_formatter_busy(const SimState& state, const SimConfig& cfg) {
+            return cfg.vau_formatter ? state.formatter_busy
+                                    : std::max(state.vau_busy, state.formatter_busy);
+        }
+
+        /** 
+         * Returns the effective busy cycle for the VAU, taking into account
+         * whether it can overlap with the formatter or not.
+         */
+        uint64_t effective_vau_busy(const SimState& state, const SimConfig& cfg) {
+            return cfg.vau_formatter ? state.vau_busy 
+                                    : std::max(state.vau_busy, state.formatter_busy);
+        }
+
+
         /**
          * If it is not possible to issue the uop in the current cycle it will update
          * stats stall counters and return the earliest cycle when it can be issued.
@@ -126,13 +155,206 @@ namespace travex::simulator {
                     break;
 
                 }
-                // TODO: Implement the rest of the concrete ops.
-                case ConcreteOp::VWR_TO_VWR:      break;
-                case ConcreteOp::VWR_TO_REG:      break;
-                case ConcreteOp::REG_TO_VWR:      break;
-                case ConcreteOp::REG_TO_REG:      break;
-                case ConcreteOp::VFU_EXEC:        break;
-                case ConcreteOp::FORMATTER_EXEC:  break;
+                case ConcreteOp::VWR_TO_VWR:{    
+                    const auto& src_vwr = state.vwr_busy[static_cast<size_t>(uop.vwr_to_vwr.src_vwr)];
+                    const auto& dst_vwr = state.vwr_busy[static_cast<size_t>(uop.vwr_to_vwr.dst_vwr)];
+
+                    /** 
+                     * The vwr needs to be writable when the data is about to be written. Thus, we 
+                     * need to take into account the time it takes to move the data from the source VWR 
+                     * to the destination VWR (VWR_TO_SHUFFLER & shuffler).
+                     */
+                    uint64_t src_readable = src_vwr.ready_cycle;
+                    /** WAW and WAR hazards */
+                    uint64_t dst_free = std::max(dst_vwr.ready_cycle, dst_vwr.last_read_cycle);
+                    uint64_t dst_writable = dst_free > cfg.VWR_TO_SHUFFLER+cfg.shuffler ? 
+                        (dst_free - (cfg.VWR_TO_SHUFFLER + cfg.shuffler)) : 0;
+
+                    uint64_t vwr_busy = std::max(src_readable, dst_writable);
+
+                    /** 
+                     * To reach the Shuffler, we need to take into account the latency 
+                     * of moving data from VWR to Shuffler. (VWR_TO_SHUFFLER)
+                     */
+                    uint64_t shuffler_busy = state.shuffler_busy > cfg.VWR_TO_SHUFFLER ? (state.shuffler_busy - cfg.VWR_TO_SHUFFLER) : 0;
+
+                    earliest_cycle = std::max(vwr_busy, shuffler_busy);
+                    
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, shuffler_busy, false, stats);
+                    break;
+                }
+                case ConcreteOp::VWR_TO_REG:{   
+                    const auto& src_vwr = state.vwr_busy[static_cast<size_t>(uop.vwr_to_reg.vwr_idx)];
+                    const auto& dst_reg = state.reg_busy[static_cast<size_t>(uop.vwr_to_reg.reg_id)];
+
+                    /** RAW hazard */
+                    uint64_t src_readable = src_vwr.ready_cycle;
+                    /** WAW and WAR hazards */
+                    uint64_t dst_free = std::max(dst_reg.ready_cycle, dst_reg.last_read_cycle);
+                    uint64_t dst_writable = dst_free > cfg.VWR_TO_REG ? (dst_free - cfg.VWR_TO_REG) : 0;
+
+                    if(uop.vwr_to_reg.reg_id == 0){
+                        earliest_cycle = std::max(src_readable, dst_writable);
+
+                        if (earliest_cycle > state.cycle) {
+                            stats.stall_data_cycles += earliest_cycle - state.cycle;
+                        }
+                    } else {
+                        /** 
+                         * If the destination register is not R1 then we need to take into account that 
+                         * we've got to bypass the VAU (not formatter though).
+                         */
+                        uint64_t vwr_busy = std::max(src_readable, dst_writable);
+                        uint64_t vau_busy = effective_vau_busy(state, cfg);
+                        uint64_t vau_bypassable = vau_busy > cfg.VWR_TO_REG ? (vau_busy - cfg.VWR_TO_REG) : 0;
+
+                        earliest_cycle = std::max(vwr_busy, vau_bypassable);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_bypassable, false, stats);
+                    }
+                    break;
+                }
+                case ConcreteOp::REG_TO_VWR: {
+                    const auto& src_reg = state.reg_busy[static_cast<size_t>(uop.reg_to_vwr.reg_id)];
+                    const auto& dst_vwr = state.vwr_busy[static_cast<size_t>(uop.reg_to_vwr.vwr_idx)];
+
+                    /** RAW hazard */
+                    uint64_t src_readable = src_reg.ready_cycle;
+                    /** WAW and WAR hazards */
+                    uint64_t dst_free = std::max(dst_vwr.ready_cycle, dst_vwr.last_read_cycle);
+                    uint64_t dst_writable = dst_free > cfg.REG_TO_VWR ? (dst_free - cfg.REG_TO_VWR) : 0;
+
+                    /** 
+                     * For R1 we need to bypass the VAU. In the case of R2, R3 we would
+                     * have to bypass the formatter. For R4, we could send it directly
+                     * through the Write Source MUX.
+                     */
+                    if(uop.reg_to_vwr.reg_id == 3){
+                        /** R4 */
+                        earliest_cycle = std::max(src_readable, dst_writable);
+
+                        if (earliest_cycle > state.cycle) {
+                            stats.stall_data_cycles += earliest_cycle - state.cycle;
+                        }
+                    } else if(uop.reg_to_vwr.reg_id == 1 || uop.reg_to_vwr.reg_id == 2){
+                        /** R2, R3 */
+                        uint64_t vwr_busy = std::max(src_readable, dst_writable);
+
+                        uint64_t formatter_busy = effective_formatter_busy(state, cfg);
+                        earliest_cycle = std::max(vwr_busy, formatter_busy);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, false, stats);
+                    } else {
+                        /** R1 */
+                        uint64_t vwr_busy = std::max(src_readable, dst_writable);
+
+                        uint64_t vau_busy = effective_vau_busy(state, cfg);
+                        earliest_cycle = std::max(vwr_busy, vau_busy);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, false, stats);
+                    }
+
+                    break;
+                }
+                case ConcreteOp::REG_TO_REG:{
+                    if(uop.reg_to_reg.src_reg == uop.reg_to_reg.dst_reg) 
+                        throw std::runtime_error("[TimingSimulator] REG_TO_REG source and destination registers are the same");
+
+                    if(uop.reg_to_reg.dst_reg == 0) 
+                        throw std::runtime_error("[TimingSimulator] REG_TO_REG destination is R1, which is not allowed");
+                    
+                    const auto src_id = static_cast<size_t>(uop.reg_to_reg.src_reg);
+                    const auto& src_reg = state.reg_busy[src_id];
+                    const auto& dst_reg = state.reg_busy[static_cast<size_t>(uop.reg_to_reg.dst_reg)];
+
+                    /** RAW hazard */
+                    uint64_t src_readable = src_reg.ready_cycle;
+                    /** WAW and WAR hazards */
+                    uint64_t dst_free = std::max(dst_reg.ready_cycle, dst_reg.last_read_cycle);
+                    uint64_t dst_writable = dst_free > cfg.REG_TO_REG ? (dst_free - cfg.REG_TO_REG) : 0;
+
+                    /** 
+                     * For R1 and R4 we need to bypass the VAU to reach either R2, R3 or R4. 
+                     * In the case of R2, R3 we would have to bypass the formatter to 
+                     * reach either R2, R3 or R4. 
+                     */
+                    if(src_id == 1 || src_id == 2){
+                        /** R2, R3 */
+                        uint64_t vwr_busy = std::max(src_readable, dst_writable);
+
+                        uint64_t formatter_busy = effective_formatter_busy(state, cfg);
+                        earliest_cycle = std::max(vwr_busy, formatter_busy);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, false, stats);
+                    } else {
+                        /** R1, R4 */
+                        uint64_t vwr_busy = std::max(src_readable, dst_writable);
+
+                        uint64_t vau_busy = effective_vau_busy(state, cfg);
+                        earliest_cycle = std::max(vwr_busy, vau_busy);
+                        record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, false, stats);
+                    }
+                    break;
+                }
+                case ConcreteOp::VFU_EXEC:{
+                    VfuOperand dst = uop.vau.dst;
+                    VfuOperand src1 = uop.vau.src1;
+                    VfuOperand src2 = uop.vau.src2;
+                    VfuOperand src3 = uop.vau.src3;
+
+                    uint64_t vwr_busy = 0;
+                    /** RAW hazards */
+                    for(const auto& op : {src1, src2, src3}) {
+                        HazardSlot slot = get_operand_slot(op, state);
+                        vwr_busy = std::max(vwr_busy, slot.ready_cycle);
+                    }
+                    /** WAW and WAR hazards */
+                    HazardSlot dst_slot = get_operand_slot(dst, state);
+                    uint64_t dst_free = std::max(dst_slot.ready_cycle, dst_slot.last_read_cycle);
+                    uint64_t dst_ready = dst_free > cfg.VFU_arith ? (dst_free - cfg.VFU_arith) : 0;
+
+                    vwr_busy = std::max(vwr_busy, dst_ready);
+
+                    /**
+                     * If we are not able to use VAU and the formatter at the same time, we
+                     * need to take into account the formatter busy cycles too.
+                     */
+                    uint64_t vau_busy = effective_vau_busy(state, cfg);
+                    earliest_cycle = std::max(vwr_busy, vau_busy);
+
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, vau_busy, false, stats);
+                    break;
+                }                
+                case ConcreteOp::FORMATTER_EXEC: {
+                    VfuOperand dst = uop.formatter.dst;
+
+                    uint64_t vwr_busy = 0;
+                    /** RAW hazards */
+                    size_t i = 0;
+                    for(const bool op : {uop.formatter.R1, uop.formatter.R2, uop.formatter.R3, uop.formatter.R4}) {
+                        vwr_busy = op ? std::max(vwr_busy, state.reg_busy[i].ready_cycle) : vwr_busy;
+                        i++;
+                    }
+                    /** WAW and WAR hazards */
+                    HazardSlot dst_slot = get_operand_slot(dst, state);
+                    uint64_t dst_free = std::max(dst_slot.ready_cycle, dst_slot.last_read_cycle);
+                    uint64_t dst_ready = dst_free > cfg.VFU_formatter ? (dst_free - cfg.VFU_formatter) : 0;
+
+                    vwr_busy = std::max(vwr_busy, dst_ready);
+
+                    /**
+                     * We need to take into account whether we can overlap the VAU and the 
+                     * formatter or not.
+                     */
+                    uint64_t formatter_busy = effective_formatter_busy(state, cfg);
+                    earliest_cycle = std::max(vwr_busy, formatter_busy);
+
+                    record_struct_vs_data_stall(earliest_cycle, state.cycle, formatter_busy, false, stats);
+                    break;
+                }
+                /** 
+                 * TODO: Implement the rest of the concrete ops. 
+                 * 
+                 * For now, we consider VSETVL and MASK_OP as no-ops, and they can
+                 * execute immediately without any stall. This is might not be correct
+                 * though.
+                 */
                 case ConcreteOp::MASK_OP:         break;
                 case ConcreteOp::VSETVL:          break;
                 default:

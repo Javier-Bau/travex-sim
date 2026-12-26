@@ -34,7 +34,7 @@ namespace travex::simulator {
         uint32_t VWR_TO_SHUFFLER = 1; // Latencia de movimiento desde VWR hasta shuffler 
         uint32_t VWR_TO_VRF      = 1; // Latencia de movimiento desde VWR hasta VRF (bypass en shuffler así que no hay latencia extra) 
         uint32_t VWR_TO_REG      = 1;
-        uint32_t REG_TO_VWR      = 1;
+        uint32_t REG_TO_VWR      = 1; // Latencia de movimiento desde REG hasta VWR (sin tener en cuenta la latencia de VAU o formatter que se bypassean)
         uint32_t REG_TO_REG      = 1;
         uint32_t VFU_arith       = 1;
         uint32_t VFU_formatter   = 1; // Extra cycle

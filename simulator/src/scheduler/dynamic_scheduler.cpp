@@ -4,6 +4,7 @@
  * TODO: Maybe keep each scheduler in an only file.
  * TODO: 3 vs on emit_exec?
  * TODO: pros and cons about candidates restriction.
+ * TODO: Slides through Formatter too (ALIGN_BYTES). Take into account.
  */
 
 
@@ -410,7 +411,7 @@ namespace travex::simulator {
             fmt.op = ConcreteOp::FORMATTER_EXEC;
             fmt.is_masked = uop.is_masked;
             fmt.mask_density = density;
-            fmt.formatter = {FormatterOp::MERGE_ELEMENT, dst};
+            fmt.formatter = {FormatterOp::MERGE_ELEMENT, dst, true, true, false, false};
             out.push_back(fmt);
         } else {
             ConcreteUop exec{};

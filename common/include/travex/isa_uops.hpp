@@ -54,7 +54,7 @@ namespace travex {
     // Internal FORMATTER operation
     enum class FormatterOp : uint8_t {
         INVALID = 0,
-        PASS, ZIP_PRODUCT,
+        ZIP_PRODUCT,
         EXTEND, NARROW,
         ALIGN_BYTES,
         MERGE_ELEMENT
@@ -118,7 +118,7 @@ namespace travex {
             struct { int8_t src_vwr; int8_t dst_vwr; TileShufflerMode mode; uint8_t payload; } vwr_to_vwr;
             struct { int8_t src_reg; int8_t dst_reg; } reg_to_reg;
             struct { AluOp alu_op; VfuOperand dst, src1, src2, src3; } vau; 
-            struct { FormatterOp alu_op; VfuOperand dst; } formatter; 
+            struct { FormatterOp alu_op; VfuOperand dst; bool R1, R2, R3, R4; } formatter; 
             // VSETVL and MASK_OP have no extra attributes for now.
         };
     };
