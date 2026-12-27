@@ -394,9 +394,20 @@ namespace travex::simulator {
             return earliest_cycle;
         }
 
+        void record_shuffler_mode(TileShufflerMode mode, SimStats& stats) {
+            switch (mode) {
+                case TileShufflerMode::BYPASS:        stats.shuffler_bypass++; break;
+                case TileShufflerMode::SHIFT_UP:      stats.shuffler_shift_up++; break;
+                case TileShufflerMode::SHIFT_DOWN:    stats.shuffler_shift_down++; break;
+                case TileShufflerMode::TILE_FIRST:    stats.shuffler_tile_first++; break;
+                case TileShufflerMode::REPEAT_PREFIX: stats.shuffler_repeat_prefix++; break;
+                default:
+                    throw std::runtime_error("[TimingSimulator] Unknown TileShufflerMode");
+            }
+        }
+
         /** Issues a uop in the current cycle. It will update the state and stats accordingly. */
         void issue_uop(const ConcreteUop& uop, SimState& state, SimStats& stats, const SimConfig& cfg) {
-            (void) stats; // Para que no salte el warning
 
             switch (uop.op) {
                 case ConcreteOp::MEM_TO_VWR: {
@@ -417,15 +428,7 @@ namespace travex::simulator {
                     uint64_t vwr_idx = static_cast<int64_t>(uop.vrf_to_vwr.vwr_idx);
                     state.vwr_busy[vwr_idx].ready_cycle = state.cycle + cfg.sram_R + cfg.shuffler;
                     state.shuffler_busy = state.cycle + cfg.sram_R + cfg.shuffler;
-                    switch(uop.vrf_to_vwr.mode) {
-                        case TileShufflerMode::BYPASS: stats.shuffler_bypass++; break;
-                        case TileShufflerMode::SHIFT_UP: stats.shuffler_shift_up++; break;
-                        case TileShufflerMode::SHIFT_DOWN: stats.shuffler_shift_down++; break;
-                        case TileShufflerMode::TILE_FIRST: stats.shuffler_tile_first++; break;
-                        case TileShufflerMode::REPEAT_PREFIX: stats.shuffler_repeat_prefix++; break;
-                        default:
-                            throw std::runtime_error("[TimingSimulator] Unknown TileShufflerMode");
-                    }
+                    record_shuffler_mode(uop.vrf_to_vwr.mode, stats);
 
                     stats.vrf_busy_cycles += std::max(cfg.sram_R, cfg.vrf_dead_time);
                     stats.shuffler_busy_cycles += cfg.shuffler;
@@ -442,14 +445,63 @@ namespace travex::simulator {
                     reserve_earliest_port(state.VRF_w_busy, state.cycle + cfg.vrf_dead_time + cfg.VWR_TO_VRF);
                     break;
                 }
-                // TODO: Implement the rest of the concrete ops.
                 case ConcreteOp::VWR_TO_VWR:{
-                    
+                    uint64_t src_vwr_idx = static_cast<int64_t>(uop.vwr_to_vwr.src_vwr);
+                    uint64_t dst_vwr_idx = static_cast<int64_t>(uop.vwr_to_vwr.dst_vwr);
+
+                    state.vwr_busy[src_vwr_idx].last_read_cycle = std::max(state.vwr_busy[src_vwr_idx].last_read_cycle, state.cycle + 1);
+                    state.vwr_busy[dst_vwr_idx].ready_cycle = state.cycle + cfg.VWR_TO_SHUFFLER + cfg.shuffler;
+                    state.shuffler_busy = state.cycle + cfg.VWR_TO_SHUFFLER + cfg.shuffler;
+                    record_shuffler_mode(uop.vwr_to_vwr.mode, stats);
+
+                    stats.shuffler_busy_cycles += cfg.shuffler;
                     break;
                 }
-                case ConcreteOp::VWR_TO_REG: break;
-                case ConcreteOp::REG_TO_VWR: break;
-                case ConcreteOp::REG_TO_REG: break;
+                case ConcreteOp::VWR_TO_REG: {
+                    uint64_t src_vwr_idx = static_cast<int64_t>(uop.vwr_to_reg.vwr_idx);
+                    uint64_t dst_reg_idx = static_cast<int64_t>(uop.vwr_to_reg.reg_id);
+
+                    state.vwr_busy[src_vwr_idx].last_read_cycle = std::max(state.vwr_busy[src_vwr_idx].last_read_cycle, state.cycle + 1);
+                    state.reg_busy[dst_reg_idx].ready_cycle = state.cycle + cfg.VWR_TO_REG;
+
+                    if (dst_reg_idx != 0) {
+                        state.vau_busy = state.cycle + cfg.VWR_TO_REG;
+                        //stats.vau_busy_cycles += cfg.VWR_TO_REG; as we are bypassing the VAU, we don't count it as busy cycles.
+                    }
+
+                    break;
+                }
+                case ConcreteOp::REG_TO_VWR: {
+                    size_t src_reg_idx = static_cast<size_t>(uop.reg_to_vwr.reg_id);
+                    size_t dst_vwr_idx = static_cast<size_t>(uop.reg_to_vwr.vwr_idx);
+
+                    state.reg_busy[src_reg_idx].last_read_cycle = std::max(state.reg_busy[src_reg_idx].last_read_cycle, state.cycle + 1);
+                    state.vwr_busy[dst_vwr_idx].ready_cycle = state.cycle + cfg.REG_TO_VWR;
+
+                    /** R4 does not need to bypass anything, so we don't update any busy cycles for it. */
+                    if (src_reg_idx == 1 || src_reg_idx == 2) {
+                        state.formatter_busy = state.cycle + 1;
+                    } else if (src_reg_idx == 0) {
+                        state.vau_busy = state.cycle + 1;
+                    }
+
+                    break;
+                }
+                case ConcreteOp::REG_TO_REG: {
+                    size_t src_reg_idx = static_cast<size_t>(uop.reg_to_reg.src_reg);
+                    size_t dst_reg_idx = static_cast<size_t>(uop.reg_to_reg.dst_reg);
+
+                    state.reg_busy[src_reg_idx].last_read_cycle = std::max(state.reg_busy[src_reg_idx].last_read_cycle, state.cycle + 1);
+                    state.reg_busy[dst_reg_idx].ready_cycle = state.cycle + cfg.REG_TO_REG;
+
+                    if (src_reg_idx == 1 || src_reg_idx == 2) {
+                        state.formatter_busy = state.cycle + cfg.REG_TO_REG;
+                    } else {
+                        state.vau_busy = state.cycle + cfg.REG_TO_REG;
+                    }
+
+                    break;
+                }
                 case ConcreteOp::VFU_EXEC: break;
                 case ConcreteOp::FORMATTER_EXEC: break;
                 case ConcreteOp::MASK_OP: break;
