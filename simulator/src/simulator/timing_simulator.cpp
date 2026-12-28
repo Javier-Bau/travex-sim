@@ -502,8 +502,59 @@ namespace travex::simulator {
 
                     break;
                 }
-                case ConcreteOp::VFU_EXEC: break;
-                case ConcreteOp::FORMATTER_EXEC: break;
+                // TODO: Implement the rest of the concrete ops. 
+                case ConcreteOp::VFU_EXEC: {
+                    VfuOperand dst = uop.vau.dst;
+                    VfuOperand src1 = uop.vau.src1;
+                    VfuOperand src2 = uop.vau.src2;
+                    VfuOperand src3 = uop.vau.src3;
+
+                    for(const auto& op : {src1, src2, src3}) {
+                        size_t idx = static_cast<size_t>(op.idx);
+
+                        if(op.kind == VfuOperandKind::VWR) {
+                            state.vwr_busy[idx].last_read_cycle = std::max(state.vwr_busy[idx].last_read_cycle, state.cycle + 1);
+                        } else if(op.kind == VfuOperandKind::REG) {
+                            state.reg_busy[idx].last_read_cycle = std::max(state.reg_busy[idx].last_read_cycle, state.cycle + 1);
+                        }
+                    }
+
+                    size_t idx = static_cast<size_t>(dst.idx);
+                    if(dst.kind == VfuOperandKind::VWR) {
+                        state.vwr_busy[idx].ready_cycle = state.cycle + cfg.VFU_arith;
+                    } else if(dst.kind == VfuOperandKind::REG) {
+                        state.reg_busy[idx].ready_cycle = state.cycle + cfg.VFU_arith;
+                    }
+
+                    state.vau_busy = state.cycle + cfg.VFU_arith;
+                    stats.vau_busy_cycles += cfg.VFU_arith;
+
+                    break;
+                }
+                case ConcreteOp::FORMATTER_EXEC: {
+                    VfuOperand dst = uop.formatter.dst;
+                    bool R1 = uop.formatter.R1, R2 = uop.formatter.R2, 
+                        R3 = uop.formatter.R3, R4 = uop.formatter.R4;
+
+                    size_t idx = 0;
+                    for(const auto& op : {R1, R2, R3, R4}) { 
+                        if(op) state.reg_busy[idx].last_read_cycle = std::max(state.reg_busy[idx].last_read_cycle, state.cycle + 1);
+                        idx++;
+                    }
+
+                    idx = static_cast<size_t>(dst.idx);
+                    if(dst.kind == VfuOperandKind::VWR) {
+                        state.vwr_busy[idx].ready_cycle = state.cycle + cfg.VFU_formatter;
+                    } else if(dst.kind == VfuOperandKind::REG) {
+                        state.reg_busy[idx].ready_cycle = state.cycle + cfg.VFU_formatter;
+                    }
+
+                    state.formatter_busy = state.cycle + cfg.VFU_formatter;
+                    stats.formatter_busy_cycles += cfg.VFU_formatter;
+
+                    break;
+
+                }
                 case ConcreteOp::MASK_OP: break;
                 case ConcreteOp::VSETVL: break;
                 default:
@@ -534,8 +585,50 @@ namespace travex::simulator {
 
     void TimingSimulator::finalize() {
         /** 
-         * TODO: Finalize pending uops and update sim_stats. It might not be  
-         * necessary though as issue_uop should be the one to update the cycle and stats.
+         * Finalize pending cycles and update sim_stats. To do that we've got
+         * to check the busy cycles of all the structures and update the cycle 
+         * accordingly.
          */
+        for(const auto& vwr : state.vwr_busy) {
+            if(vwr.ready_cycle > state.cycle) 
+                state.cycle = vwr.ready_cycle;
+            if(vwr.last_read_cycle > state.cycle) 
+                state.cycle = vwr.last_read_cycle;
+        }
+            
+        for(const auto& reg : state.reg_busy){ 
+            if(reg.ready_cycle > state.cycle) 
+                state.cycle = reg.ready_cycle;
+            if(reg.last_read_cycle > state.cycle) 
+                state.cycle = reg.last_read_cycle;
+        }
+            
+        for(const auto& port : state.L2_r_busy)
+            if(port > state.cycle) 
+                state.cycle = port;
+        
+        for(const auto& port : state.L2_w_busy)
+            if(port > state.cycle) 
+                state.cycle = port;
+        
+        for(const auto& port : state.VRF_r_busy)
+            if(port > state.cycle) 
+                state.cycle = port;
+        
+        for(const auto& port : state.VRF_w_busy)
+            if(port > state.cycle) 
+                state.cycle = port;
+        
+        if(state.shuffler_busy > state.cycle) 
+            state.cycle = state.shuffler_busy;
+
+        if(state.vau_busy > state.cycle) 
+            state.cycle = state.vau_busy;
+
+        if(state.formatter_busy > state.cycle) 
+            state.cycle = state.formatter_busy;
+
+        /** Update the total cycles in the simulation statistics. */
+        sim_stats.total_cycles = state.cycle;
     }
 }
