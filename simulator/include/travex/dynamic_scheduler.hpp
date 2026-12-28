@@ -150,4 +150,4 @@ namespace travex::simulator {
 
     std::unique_ptr<EvictionPolicy> create_eviction_policy(const std::string& policy_name, size_t num_vwrs);
     std::unique_ptr<DynamicScheduler> create_scheduler(const SimConfig& cfg); 
-}
+} // namespace travex::simulator

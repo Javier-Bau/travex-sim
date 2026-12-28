@@ -443,4 +443,4 @@ namespace travex::simulator {
        throw std::invalid_argument("Unknown eviction policy: " + policy_name);
     }
 
-}
+} // namespace travex::simulator

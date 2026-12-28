@@ -94,4 +94,4 @@ namespace travex::simulator {
         void finalize();
         const SimStats& stats() const { return sim_stats; }
     };
-}
+} // namespace travex::simulator

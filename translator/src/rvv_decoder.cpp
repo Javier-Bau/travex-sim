@@ -125,7 +125,7 @@ namespace travex::translator {
             }
             return 0;
         };
-    }
+    } // namespace
 
     DecodedBasicBlock decode_basic_block(BasicBlock& bb){
         DecodedBasicBlock out;

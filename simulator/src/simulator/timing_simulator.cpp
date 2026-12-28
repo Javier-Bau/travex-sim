@@ -561,7 +561,7 @@ namespace travex::simulator {
                     throw std::runtime_error("Unknown concrete op");
             }
         }
-    }
+    } // namespace
 
     void TimingSimulator::simulate(const std::vector<ConcreteUop>& uops) {
         for (const auto& uop : uops) {
@@ -631,4 +631,4 @@ namespace travex::simulator {
         /** Update the total cycles in the simulation statistics. */
         sim_stats.total_cycles = state.cycle;
     }
-}
+} // namespace travex::simulator

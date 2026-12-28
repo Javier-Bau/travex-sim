@@ -19,6 +19,8 @@ Al completar este hito se dispondrá de un flujo funcional de extremo a extremo 
 ## Resumen
 * Al completar este hito, se tendrá un planteamiento sobre que se hará con las instrucciones escalares, quizás permitir diferentes niveles de fidelidad, e.g. IPC configurable pero fijo para todas las instrucciones + detección de dependencias; quizás IPC para aritméticas e IPC para instrucciones de memoria....
 
+* Uno de los objetivos más importantes será desacoplar el modelo de timming del planificador, para poder generar multiples planificaciones y luego probarlas con diferentes modelos de timming de manera sencilla.
+
 * Por otro lado, se habrán implementado como mínimo los modelos de eviction: LRU, MRU, FIFO y LFU. Se realizarán tests con pathfinder.
 
 * En cuanto al timing simulator, se planeará overlapping en el uso de las estructuras, es decir, que si el shuffler va a ser usado en los ciclos 10 y 11 y una instrucción lo quiere usar en el ciclo 9 se le permita hacerlo. Para ello hay que modificar estructuras dentro del timing simulator (se me ocurre usar bitmask desde ciclo actual con 64 ciclos hacia adelante).

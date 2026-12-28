@@ -14,7 +14,7 @@ namespace {
     void print_usage(const char* prog) {
         std::fprintf(stderr, "Usage: %s -i <input_json_file> -o <output_file> [--dump-json]\n", prog);
     }
-}
+} // namespace
 
 int main(int argc, char* argv[]) {
     std::string input_file;

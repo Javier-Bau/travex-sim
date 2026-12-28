@@ -17,7 +17,7 @@ namespace {
                      "Usage: %s -d <input_bin_file> -b <translated_bin_file> [-c <config_file>] [--debug]\n",
                      prog);
     }
-}
+} // namespace
 
 int main(int argc, char* argv[]) {
     std::string config_file;
